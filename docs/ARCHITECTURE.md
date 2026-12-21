@@ -1,0 +1,347 @@
+# Car Accessories NBO — Storefront Architecture
+
+The online shop for Car Accessories NBO, a Nairobi seller of premium car accessories (seat covers, floor mats,
+steering wheel covers, organisers, chargers, sunshades, exterior accessories, fragrances, vehicle-specific parts).
+Customers browse, filter by their vehicle, add to cart and place orders; the shop confirms and delivers, and the
+customer pays as the store's payment instructions say (there is no online payment).
+
+| Repo                             | Role                                                          |
+| -------------------------------- | ------------------------------------------------------------- |
+| `car-accessories-nbo-storefront` | this app: public shop, cart, checkout, customer account       |
+| `car-accessories-nbo-backend`    | REST API `/api/v1` (the contract: its `docs/ARCHITECTURE.md`) |
+| `car-accessories-nbo-admin`      | staff dashboard                                               |
+
+---
+
+## 1. Goals, in order
+
+1. **Fast on a phone on mobile data.** Most traffic is Android phones in Kenya. Pages render on the server, images
+   are sized for the screen, and the JavaScript is small.
+2. **Find the right accessory quickly**: search, categories, brands, and "fits my car" (make/model/year).
+3. **Trust**: real business details, clear prices in KSh, stock shown honestly, delivery fees and times up front,
+   reviews from verified buyers.
+4. **Order without friction**: guest checkout, phone-number sign-in, M-Pesa-style payment instructions, order
+   tracking by order number and phone.
+
+## 2. Technology stack
+
+| Concern       | Choice                                                                                           | Why                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Framework     | Next.js 15.5 (App Router, React 19, Server Components), TypeScript strict                        | Same as the other client storefronts; SSR/ISR for speed and SEO             |
+| Styling       | Tailwind CSS 4 with design tokens as CSS variables                                               | Tokens make a re-brand a one-file change                                    |
+| UI primitives | Radix (Dialog for sheets/drawers, Accordion, Popover) — only what is used                        | Accessible focus handling without a component library                       |
+| Client data   | TanStack Query 5 (cart, wishlist, account, checkout)                                             | Cart and account are per-visitor and change often: caching and invalidation |
+| URL state     | `nuqs` (filters, sort, page)                                                                     | Shareable, back-button-safe catalogue state                                 |
+| Forms         | react-hook-form + Zod (rules mirror the backend)                                                 |                                                                             |
+| Icons         | lucide-react                                                                                     |                                                                             |
+| Carousel      | Embla (home rails, product gallery swipe)                                                        | Small, touch-first                                                          |
+| Toasts        | sonner                                                                                           |                                                                             |
+| Images        | `next/image` with the API's 400/800/1600 px WebP variants                                        | Phones never download the 1600 px file                                      |
+| Fonts         | `next/font`: Barlow Semi Condensed 600/700 (display), Inter (body), self-hosted, `display: swap` |                                                                             |
+| Tests         | Vitest (utils, formatting, client logic), Playwright (key flows at 375 px and 1280 px)           |                                                                             |
+| Lint          | ESLint (next, jsx-a11y) + Prettier (tailwind plugin)                                             |                                                                             |
+| Deploy        | Docker (`output: 'standalone'`) on the shared server behind Caddy, or Vercel                     | Works either way thanks to the auth relay (section 6)                       |
+
+Next.js 16 is current; this app stays on 15.5 to share tooling and patterns with the sibling storefronts. Upgrade
+later as one deliberate step.
+
+## 3. Design system
+
+### Direction
+
+**Modern performance.** Near-black "ink" framing (header, footer, hero) with clean white browsing areas, and one
+strong accent, **NBO orange**, reserved for actions (Add to cart, Checkout, primary links). Product photos carry the
+colour; the UI stays calm around them.
+
+Brand assets (logo, final colours) are not supplied yet. Everything visual comes from the tokens below, so the real
+brand drops in by editing `styles/tokens.css` and replacing `public/brand/*`.
+
+### Tokens (`styles/tokens.css`)
+
+| Token                                | Value                             | Use                                                          |
+| ------------------------------------ | --------------------------------- | ------------------------------------------------------------ |
+| `--bg`                               | `#F6F6F4`                         | page background                                              |
+| `--surface` / `--surface-2`          | `#FFFFFF` / `#EFEFEC`             | cards / image wells, subtle sections                         |
+| `--ink` / `--ink-2` / `--ink-3`      | `#111214` / `#4A4D52` / `#64686F` | text: primary / secondary / muted (≥ 4.8:1 on every surface) |
+| `--line`                             | `#E2E2DE`                         | borders                                                      |
+| `--frame` / `--frame-2`              | `#0E0F11` / `#1A1C20`             | header, footer, hero panels                                  |
+| `--accent` / `--accent-hover`        | `#F26B1D` / `#D95A10`             | primary actions                                              |
+| `--on-accent`                        | `#111214`                         | text on orange (contrast 6.2:1). **Never white on orange.**  |
+| `--accent-soft`                      | `#FFF1E8`                         | tinted badges, selected filters                              |
+| `--sale` / `--success` / `--warning` | `#C92A1E` / `#13803D` / `#A15C00` | sale badge only / in stock / low stock                       |
+| `--whatsapp`                         | `#25D366`                         | WhatsApp help button                                         |
+| `--radius` / `--radius-sm`           | `12px` / `8px`                    | cards, inputs / buttons                                      |
+
+Rules: body text is never orange on white (contrast); red is for sale badges only; status is never shown by
+colour alone (icon or text too).
+
+### Type, spacing, motion
+
+- Display: Barlow Semi Condensed 700, Title case headings, uppercase only for short kickers. Body: Inter 400/500/600.
+- Scale (mobile → desktop with `clamp`): h1 28→40, h2 22→30, h3 18→20, body 15→16, small 13, micro 12. Prices
+  and quantities use `tabular-nums`.
+- 4 px grid; container max 1280 px, gutters 16 / 24 / 32 px. Section padding 40 px mobile, 72 px desktop.
+- Motion 150–200 ms ease-out, only for feedback (drawer, add-to-cart bump, card hover). `prefers-reduced-motion`
+  turns it off. No autoplaying carousels.
+
+### Key components
+
+- **Product card** (the most-used component): 1:1 image on `--surface-2`, sale `-25%` badge and `badge` ribbon
+  ("Hot Deal"), brand (micro), name (2 lines), rating stars + count, price (sale price bold + struck original),
+  stock hint ("Only 3 left" / "Out of stock"), wishlist heart (top right), **Add to cart** button (one tap, quantity
+  1; disabled when out of stock). Whole card links to the product; buttons stop propagation.
+- **Buttons**: primary (orange, ink text), secondary (outline), ghost, WhatsApp; 44 px min height, 48 px for
+  primary actions on mobile; loading and disabled states.
+- **Inputs**: 48 px, label above, 2 px orange focus ring, error text below linked with `aria-describedby`.
+  Phone inputs accept 07…/01…/+254… (the API normalises).
+- **Price**: `KSh 4,999` (no decimals unless non-zero), sale shows both prices and the percentage.
+
+## 4. Layout
+
+- **Header** (sticky, ink): logo, search (full width under the logo on mobile, centred on desktop), account, wishlist,
+  cart with count. Desktop adds the category menu (mega-menu from the category tree) and "Shop by car".
+- **Mobile bottom bar** (< 768 px, fixed, safe-area aware): Home, Categories, Search, Cart (count), Account. Hidden on
+  checkout and while the product page's sticky "Add to cart" bar is showing.
+- **My car**: picking make/model/year anywhere saves it (localStorage, try/catch) and shows a chip ("Toyota
+  Fielder 2016 ✕"); the catalogue then filters by it by default, with "Show all products" one tap away.
+- **Footer** (ink): contacts, hours and socials from settings; category links; delivery, returns, privacy and terms
+  pages; © year.
+- **Help**: a WhatsApp button (number from settings) on product, cart, checkout and order pages, pre-filled with
+  the product or order number.
+
+## 5. Pages and routes
+
+| Route                                                                              | Rendering                        | API                                                                                       |
+| ---------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
+| `/`                                                                                | ISR 300 s                        | `GET /home`, `GET /settings/public`                                                       |
+| `/shop`                                                                            | dynamic, cached fetch 60 s       | `GET /products` (q, category, brand, make/model/year, price, onSale, inStock, sort, page) |
+| `/c/[slug]`                                                                        | ISR 300 s                        | `GET /categories/:slug`, `GET /products?category=`                                        |
+| `/categories`                                                                      | ISR 300 s                        | `GET /categories`                                                                         |
+| `/brands`, `/brands/[slug]`                                                        | ISR 300 s                        | `GET /brands`, `GET /products?brand=`                                                     |
+| `/cars/[make]/[model]?year=`                                                       | ISR 300 s (SEO landing pages)    | `GET /vehicles/...`, `GET /products?make=&model=`                                         |
+| `/p/[slug]`                                                                        | ISR 300 s, featured pre-rendered | `GET /products/:slug`, `/related`, `/products/:slug/reviews`                              |
+| `/cart`                                                                            | client                           | `/cart` (guest token or customer)                                                         |
+| `/checkout`                                                                        | client                           | `GET /checkout/options`, `POST /checkout/quote`, `POST /checkout`                         |
+| `/order-received/[number]`                                                         | client                           | the placed order (customer) or tracking (guest)                                           |
+| `/track-order?number=`                                                             | client                           | `GET /orders/track?number=&phone=` (email link for guests)                                |
+| `/login`, `/register`, `/forgot-password`                                          | client                           | `/auth/*` through the relay                                                               |
+| `/reset-password?token=`, `/verify-email?token=`                                   | client                           | `/auth/reset-password`, `/auth/verify-email` (email links)                                |
+| `/account`                                                                         | client, signed in                | `/auth/me`, `/notifications`                                                              |
+| `/account/orders`, `/account/orders/[number]`                                      | client                           | `/orders`, cancel (email link for customers)                                              |
+| `/account/addresses`, `/account/wishlist`, `/account/reviews`, `/account/settings` | client                           | `/account/addresses`, `/wishlist`, `/reviews/mine`, `/auth/me`                            |
+| `/delivery`, `/contact`                                                            | ISR 600 s                        | `GET /delivery/zones`, `GET /settings/public`                                             |
+| `/returns`, `/privacy`, `/terms`                                                   | static                           | content supplied by the client before go-live                                             |
+| `/sitemap.xml`, `/robots.txt`                                                      | ISR                              | products, categories, brands                                                              |
+
+The email links the backend sends (`/verify-email`, `/reset-password`, `/account/orders/:number`,
+`/track-order?number=`) are fixed by the backend's `LINK_PATHS`; these routes must keep those paths.
+
+### Catalogue behaviour
+
+- The URL is the state (`nuqs`): `q, category, brand, make, model, year, minPrice, maxPrice, onSale, inStock, sort,
+page`. Filters on desktop in a left column; on mobile a "Filters (3)" button opens a bottom sheet with a
+  "Show N products" button. Active filters show as removable chips.
+- 24 per page (fills 2/3/4-column grids), numbered pagination (SEO, returning to a position), scroll to the top of
+  the results on change. While refetching, keep the old results dimmed (no layout jump).
+- Search suggestions after 2 characters (debounced 250 ms): products (thumb, name, price) and categories,
+  keyboard navigable; Enter goes to `/shop?q=`.
+- Empty results: say which filters to loosen, offer "Show all products", and a WhatsApp "Ask us to find it" link.
+
+### Product page
+
+Gallery (swipe on mobile, thumbnails, full-screen zoom; `srcset` from the three widths), name, brand, rating,
+price block, stock ("In stock", "Only 3 left", "Out of stock"), quantity stepper and **Add to cart** + **Buy now**,
+wishlist, "Fits your Toyota Fielder 2016?" check against the saved car (fitments / universal), delivery estimate
+from the zones ("Delivery in Nairobi CBD from KSh 200, same day"), short description, then specifications,
+description, compatible vehicles, reviews (summary, distribution, list, "Write a review" for signed-in customers),
+related products. Mobile: sticky bottom bar with price + Add to cart once the main button scrolls away. One
+`POST /products/:slug/view` per visit.
+
+### Cart and checkout
+
+- Cart drawer (sheet) after "Add to cart" on desktop, a toast with "View cart" on mobile; full `/cart` page with
+  quantity steppers, line problems from the API (`OUT_OF_STOCK`, `INSUFFICIENT_STOCK`, `UNAVAILABLE`), coupon field,
+  free-delivery progress ("Add KSh 1,200 more for free delivery"), subtotal and "Checkout".
+- Checkout, one page, in steps that collapse once done: **Contact** (guest: name, phone, email; signed in: prefilled)
+  → **Delivery** (saved addresses or a new address; zone matched from county/town, or pickup with the store
+  address) → **Review** (lines, coupon, fee, total from `POST /checkout/quote`, payment instructions) →
+  **Place order**.
+- Placing the order sends an `Idempotency-Key` generated once per checkout attempt and kept until success, plus
+  `expectedTotal` from the last quote. A network failure retries with the same key, so a double tap or a dropped
+  connection never creates two orders. A 409 (stock or price changed) re-quotes and explains what changed.
+- After success: the cart token is cleared, the order page shows the number, payment instructions, a WhatsApp
+  "Send my order number" button, and (guests) "Track with your phone number".
+
+## 6. Data and authentication
+
+### API client
+
+- `lib/api/server.ts` for Server Components: `API_URL` (internal address on the server, e.g.
+  `http://127.0.0.1:4300/api/v1`), `next: { revalidate, tags }`, sends `x-internal-key` so page rendering is not
+  rate limited per IP. Never imported by client code (`server-only`).
+- `lib/api/client.ts` for the browser: `NEXT_PUBLIC_API_URL`, adds `Authorization` (in-memory access token) and
+  `x-cart-token`, refreshes once on 401 (single-flight) and retries.
+- Both unwrap `{ success, data, meta }` and throw a typed `ApiError { status, code, message, details }`. Form errors
+  map `details[].path` onto fields.
+
+### Sign-in (first-party cookie through a relay)
+
+The refresh token lives in an httpOnly cookie. If the storefront and API are on different sites (e.g. a
+`vercel.app` storefront), a cookie set by the API would be a third-party cookie, which Safari and soon Chrome block.
+So the browser never talks to `/auth/*` on the API directly:
+
+```
+browser ─► /api/auth/login|refresh|logout|register (Next route handler, same origin)
+              └─► API /api/v1/auth/... with x-internal-key + x-client-ip
+                    ◄─ Set-Cookie can_rt (rewritten: Path=/api/auth, no Domain, Secure, HttpOnly, SameSite=Lax)
+```
+
+- The access token returned in the body is kept in memory (React context). On page load the app calls
+  `/api/auth/refresh` once; if the cookie is valid the customer is signed in again silently.
+- The relay forwards only the auth endpoints, only `POST`, only JSON, and strips every other header.
+- **Backend change needed (Phase 5):** behind the relay every sign-in comes from the storefront server's IP, which
+  would merge all shoppers into one rate-limit bucket. The backend will accept a client IP header from a request
+  carrying a valid `x-internal-key` (constant-time compare) and use it for rate limiting and audit, ignoring the
+  header otherwise.
+- This works the same when everything shares one domain (`caraccessoriesnbo.co.ke` + `api.`), so the hosting choice
+  doesn't change the code.
+
+### Guest cart
+
+The first add-to-cart returns `cartToken`; it is kept in localStorage (`can_cart_token`, try/catch) and sent as
+`x-cart-token`. On sign-in the next cart call sends both the token and the Bearer token, the backend merges the
+carts, returns `cartToken: null`, and the client deletes it.
+
+### Caching
+
+- Catalogue pages: ISR (`revalidate` 300 s; settings 600 s) on top of the API's own `Cache-Control`.
+- On-demand revalidation (later): `POST /api/revalidate` with a secret and a tag (`product:<slug>`, `home`), which the
+  admin or backend can call after edits.
+- Client queries (TanStack): cart and wishlist `staleTime` 30 s; every mutation updates the cart from the response
+  instead of refetching.
+
+## 7. SEO
+
+- `generateMetadata` everywhere. Titles: `{Page} | Car Accessories NBO`; product: `{Name} – Price in Kenya |
+Car Accessories NBO`; car pages: `{Make} {Model} Accessories in Kenya`.
+- JSON-LD: Organization + Store (address, phone, hours from settings) in the root layout; Product with `offers`
+  (KES, availability from `stockStatus`) and `aggregateRating` when reviewed; BreadcrumbList on deep pages.
+- Canonicals: filtered `/shop` URLs canonicalise to `/shop`, except clean category, brand and car pages. Search
+  results (`q`) are `noindex`.
+- Sitemap from the products, categories and brands endpoints.
+
+## 8. Budgets (must pass before go-live)
+
+- Lighthouse mobile: Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95, SEO 100.
+- LCP < 2.5 s on 4G (hero image `priority`, ≤ 150 KB), CLS < 0.05, INP < 200 ms.
+- First-load JS for Home < 130 KB gzipped; no client-side fetching for the initial content of catalogue pages.
+- Every image through `next/image` with explicit `sizes`.
+
+## 9. Security
+
+- Security headers (CSP with nonces for scripts, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,
+  `frame-ancestors 'none'`).
+- No tokens in localStorage; no `dangerouslySetInnerHTML` except JSON-LD built from API data with `<` escaped.
+- Product and review text from the API is rendered as text, never as HTML.
+- The relay forwards a fixed allowlist of auth endpoints; `x-internal-key` never reaches the browser.
+
+## 10. Folder structure
+
+```
+car-accessories-nbo-storefront/
+├── app/
+│   ├── layout.tsx, page.tsx, not-found.tsx, error.tsx, loading.tsx
+│   ├── shop/, c/[slug]/, brands/, cars/, p/[slug]/
+│   ├── cart/, checkout/, order-received/[number]/, track-order/
+│   ├── (auth)/login, register, forgot-password, reset-password, verify-email
+│   ├── account/ (orders, addresses, wishlist, reviews, settings)
+│   ├── delivery/, contact/, returns/, privacy/, terms/
+│   ├── api/auth/[...path]/route.ts   # same-origin auth relay
+│   └── sitemap.ts, robots.ts, manifest.ts
+├── components/
+│   ├── layout/    header, search-bar, bottom-nav, footer, mobile-menu, whatsapp-button
+│   ├── product/   product-card, price, rating, stock-hint, gallery, add-to-cart, fitment-check, reviews
+│   ├── catalogue/ filters, filter-sheet, chips, sort, pagination, empty-state
+│   ├── cart/      cart-drawer, cart-line, coupon-form, free-delivery-bar
+│   ├── checkout/  contact-step, delivery-step, review-step
+│   ├── account/   …
+│   └── ui/        button, input, badge, sheet, skeleton, container, section-heading
+├── lib/
+│   ├── api/       server.ts, client.ts, errors.ts, types.ts, endpoints per feature
+│   ├── auth/      session context, relay helpers
+│   ├── cart/      cart token store, cart queries
+│   ├── format.ts  KSh, dates (Africa/Nairobi), phone
+│   ├── vehicle.ts saved car
+│   └── seo.ts     metadata + JSON-LD builders
+├── styles/        tokens.css, globals.css
+├── public/brand/  logo, icons (placeholders until the client supplies them)
+└── tests/         unit (vitest) and e2e (playwright)
+```
+
+## 11. Environment
+
+```
+NEXT_PUBLIC_SITE_URL=https://caraccessoriesnbo.co.ke
+NEXT_PUBLIC_API_URL=https://api.caraccessoriesnbo.co.ke/api/v1   # browser calls (public endpoints, cart, account)
+API_URL=http://127.0.0.1:4300/api/v1                           # server-side rendering and the auth relay
+INTERNAL_API_KEY=                                              # same as the backend's; server only
+REVALIDATE_SECRET=
+```
+
+## 12. Roadmap and status
+
+### Phase 1 — Scaffold and app shell ✅
+
+- [x] Next.js 15.5 + TypeScript strict + Tailwind 4 tokens + fonts; ESLint, Prettier, Vitest; CI
+- [x] API layer: server/browser clients, envelope unwrapping, `ApiError`, base DTO types
+- [x] UI primitives: Button, Badge, Container, SectionHeading, Skeleton, Price
+- [x] Shell: header (search field, cart/account/wishlist icons), mobile bottom bar, footer from settings, skip link,
+      404, error and loading pages; security headers (CSP follows in Phase 10); Dockerfile (standalone)
+- [x] `/categories` index (the bottom bar's Categories tab) and an interim home (hero + categories) until Phase 2
+
+Notes: muted text and sale red were darkened from the first draft so every token pair passes AA (checked
+numerically). Settings and the category tree fall back to defaults when the API is unreachable, so the shell
+renders during an outage and CI builds without an API.
+
+### Phase 2 — Home
+
+- [ ] `GET /home`: hero banner(s), highlights bar, featured categories, product rails (featured, best sellers, new
+      arrivals, on sale), featured brands, "Shop by car" finder
+
+### Phase 3 — Catalogue and search
+
+- [ ] `/shop` with URL-state filters, chips, sort, pagination, empty/loading states; filter sheet on mobile
+- [ ] Category, brand and car landing pages; search suggestions; saved "My car"
+
+### Phase 4 — Product page
+
+- [ ] Gallery, price/stock block, add to cart, wishlist, fitment check, delivery estimate, specs, description,
+      compatible vehicles, reviews, related products, sticky mobile bar, view tracking, Product JSON-LD
+
+### Phase 5 — Accounts
+
+- [ ] Backend: trusted client-IP forwarding for the relay (rate limits per shopper)
+- [ ] Auth relay route, session context with silent refresh, browser client with single-flight refresh
+- [ ] Login (email or phone), register, forgot/reset password, verify email; account shell
+
+### Phase 6 — Cart
+
+- [ ] Guest cart token, cart drawer and page, coupons, free-delivery progress, merge on sign-in, wishlist hearts
+
+### Phase 7 — Checkout
+
+- [ ] Options, address/zone or pickup, quote, idempotent place order, conflict handling, order-received page
+
+### Phase 8 — After the order
+
+- [ ] My orders + detail + cancel, guest order tracking, addresses, wishlist, my reviews + write a review,
+      notifications, profile and password
+
+### Phase 9 — Content and SEO
+
+- [ ] Delivery, contact, returns, privacy and terms pages; metadata, JSON-LD, sitemap, robots, OG image, manifest
+
+### Phase 10 — Quality and launch
+
+- [ ] Accessibility and performance pass against the budgets; Playwright flows (browse → cart → guest checkout,
+      sign-in → order history, track order); CSP; deploy guide

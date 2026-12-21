@@ -1,0 +1,34 @@
+/*
+ * Design tokens: the only place colours, radii and fonts are defined.
+ * Brand assets are not final; re-branding means editing this file and public/brand/*.
+ * Contrast: text on --accent is always --on-accent (dark), never white.
+ */
+:root {
+  --bg: #f6f6f4;
+  --surface: #ffffff;
+  --surface-2: #efefec;
+  --ink: #111214;
+  --ink-2: #4a4d52;
+  --ink-3: #64686f;
+  --line: #e2e2de;
+
+  --frame: #0e0f11;
+  --frame-2: #1a1c20;
+  --frame-line: #2b2e34;
+  --on-frame: #f4f4f2;
+  --on-frame-2: #b5b8be;
+
+  --accent: #f26b1d;
+  --accent-hover: #d95a10;
+  --on-accent: #111214;
+  --accent-soft: #fff1e8;
+
+  --sale: #c92a1e;
+  --success: #13803d;
+  --warning: #a15c00;
+  --whatsapp: #25d366;
+  --on-whatsapp: #0b3d1f;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+}
