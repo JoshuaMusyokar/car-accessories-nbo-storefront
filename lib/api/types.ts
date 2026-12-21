@@ -199,3 +199,9 @@ export interface HomeDto {
   /** Trust-bar items from settings. */
   highlights: string[];
 }
+
+/** products.service.ts — GET /products/suggest?q= (up to 8 products and 4 categories) */
+export interface SuggestDto {
+  products: Pick<ProductCardDto, 'id' | 'name' | 'slug' | 'image' | 'price' | 'onSale'>[];
+  categories: { name: string; slug: string }[];
+}

@@ -8,7 +8,8 @@ import { ProductRail } from '@/components/home/product-rail';
 import { PromoTiles } from '@/components/home/promo-tiles';
 import { Container } from '@/components/ui/container';
 import { SectionHeading } from '@/components/ui/section-heading';
-import { getHome, getMakes } from '@/lib/api/home';
+import { getMakes } from '@/lib/api/catalogue';
+import { getHome } from '@/lib/api/home';
 import { getSettings } from '@/lib/api/settings';
 
 import { CategoryGrid } from './categories/category-grid';

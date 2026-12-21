@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { SearchForm } from '@/components/layout/search-form';
+import { SearchBox } from '@/components/layout/search-box';
 import { buttonClasses } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 
@@ -14,7 +14,7 @@ export default function NotFound() {
         our categories.
       </p>
       <div className="mt-6 max-w-xl rounded-card bg-frame p-3">
-        <SearchForm id="not-found-search" />
+        <SearchBox id="not-found-search" />
       </div>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Link href="/categories" className={buttonClasses({ size: 'lg' })}>

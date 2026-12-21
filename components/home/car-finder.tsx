@@ -6,10 +6,12 @@ import { Car } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 
+import { useModels } from '@/components/vehicle/use-models';
+
 import { Button } from '@/components/ui/button';
-import { clientGet } from '@/lib/api/client';
-import { errorMessage, withQuery } from '@/lib/api/errors';
-import type { PublicMakeDto, PublicModelDto } from '@/lib/api/types';
+import { withQuery } from '@/lib/api/errors';
+import type { PublicMakeDto } from '@/lib/api/types';
+import { saveCar } from '@/lib/vehicle';
 
 /** Model years offered: next year back to 1990 (the API accepts 1950–2100). */
 function yearOptions(): number[] {
@@ -20,40 +22,29 @@ function yearOptions(): number[] {
 const SELECT =
   'h-12 w-full appearance-none rounded-btn border border-frame-line bg-frame bg-[url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2024%2024%27%20fill=%27none%27%20stroke=%27%23b5b8be%27%20stroke-width=%272%27%3E%3Cpath%20d=%27m6%209%206%206%206-6%27/%3E%3C/svg%3E")] bg-[length:20px] bg-[right_12px_center] bg-no-repeat pr-10 pl-3 text-[16px] text-on-frame disabled:opacity-50';
 
-type ModelsState =
-  | { status: 'idle' }
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; models: PublicModelDto[] };
-
 export function CarFinder({ makes }: { makes: PublicMakeDto[] }) {
   const router = useRouter();
   const ids = useId();
   const [make, setMake] = useState('');
   const [model, setModel] = useState('');
   const [year, setYear] = useState('');
-  const [models, setModels] = useState<ModelsState>({ status: 'idle' });
-  const [attempt, setAttempt] = useState(0);
+  const { state: models, retry } = useModels(make || undefined);
 
-  useEffect(() => {
-    setModel('');
-    if (!make) {
-      setModels({ status: 'idle' });
-      return;
-    }
-    const ctrl = new AbortController();
-    setModels({ status: 'loading' });
-    clientGet<PublicModelDto[]>(`/vehicles/makes/${encodeURIComponent(make)}/models`, ctrl.signal)
-      .then((list) => setModels({ status: 'ready', models: list }))
-      .catch((err: unknown) => {
-        if ((err as Error).name !== 'AbortError')
-          setModels({ status: 'error', message: errorMessage(err) });
-      });
-    return () => ctrl.abort();
-  }, [make, attempt]);
+  // A new make clears the model picked for the old one.
+  useEffect(() => setModel(''), [make]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    const makeDto = makes.find((m) => m.slug === make);
+    const modelDto =
+      models.status === 'ready' ? models.models.find((m) => m.slug === model) : undefined;
+    if (makeDto)
+      saveCar({
+        make,
+        makeName: makeDto.name,
+        ...(modelDto ? { model: modelDto.slug, modelName: modelDto.name } : {}),
+        ...(year ? { year: Number(year) } : {}),
+      });
     router.push(withQuery('/shop', { make, model, year: make ? year : undefined }));
   };
 
@@ -175,7 +166,7 @@ export function CarFinder({ makes }: { makes: PublicMakeDto[] }) {
             Couldn’t load models: {models.message}{' '}
             <button
               type="button"
-              onClick={() => setAttempt((n) => n + 1)}
+              onClick={retry}
               className="min-h-11 font-semibold text-accent underline underline-offset-4"
             >
               Try again

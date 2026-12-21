@@ -29,9 +29,9 @@ customer pays as the store's payment instructions say (there is no online paymen
 | ------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | Framework     | Next.js 15.5 (App Router, React 19, Server Components), TypeScript strict                           | Same as the other client storefronts; SSR/ISR for speed and SEO             |
 | Styling       | Tailwind CSS 4 with design tokens as CSS variables                                                  | Tokens make a re-brand a one-file change                                    |
-| UI primitives | Radix (Dialog for sheets/drawers, Accordion, Popover) — only what is used                           | Accessible focus handling without a component library                       |
-| Client data   | TanStack Query 5 (cart, wishlist, account, checkout)                                                | Cart and account are per-visitor and change often: caching and invalidation |
-| URL state     | `nuqs` (filters, sort, page)                                                                        | Shareable, back-button-safe catalogue state                                 |
+| UI primitives | Native `<dialog>` for sheets (focus trap, Esc, inert page); Radix only if a need appears            | Accessible behaviour from the platform, no bundle cost                      |
+| Client data   | TanStack Query 5 from Phase 6 (cart, wishlist, account, checkout); plain fetch before that          | Cart and account are per-visitor and change often: caching and invalidation |
+| URL state     | `lib/catalogue.ts`: parse, build and describe the catalogue URL (unit tested)                       | Shareable, back-button-safe; read on the server, so no client URL library   |
 | Forms         | react-hook-form + Zod (rules mirror the backend)                                                    |                                                                             |
 | Icons         | lucide-react                                                                                        |                                                                             |
 | Carousel      | CSS scroll snap + a small client scroller (no library); Embla only if the gallery needs it          | Swipe works before JS loads; zero bundle cost                               |
@@ -103,7 +103,9 @@ colour alone (icon or text too).
 - **Mobile bottom bar** (< 768 px, fixed, safe-area aware): Home, Categories, Search, Cart (count), Account. Hidden on
   checkout and while the product page's sticky "Add to cart" bar is showing.
 - **My car**: picking make/model/year anywhere saves it (localStorage, try/catch) and shows a chip ("Toyota
-  Fielder 2016 ✕"); the catalogue then filters by it by default, with "Show all products" one tap away.
+  Fielder 2016 ✕") that opens its accessories. The catalogue offers "Only show items that fit my …" one tap away
+  rather than filtering by default: a default filter would need a client redirect on every catalogue visit (a
+  second load on slow data) and would make shared links show different products to different people.
 - **Footer** (ink): contacts, hours and socials from settings; category links; delivery, returns, privacy and terms
   pages; © year.
 - **Help**: a WhatsApp button (number from settings) on product, cart, checkout and order pages, pre-filled with
@@ -111,34 +113,34 @@ colour alone (icon or text too).
 
 ## 5. Pages and routes
 
-| Route                                                                              | Rendering                        | API                                                                                       |
-| ---------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
-| `/`                                                                                | ISR 300 s                        | `GET /home`, `GET /settings/public`                                                       |
-| `/shop`                                                                            | dynamic, cached fetch 60 s       | `GET /products` (q, category, brand, make/model/year, price, onSale, inStock, sort, page) |
-| `/c/[slug]`                                                                        | ISR 300 s                        | `GET /categories/:slug`, `GET /products?category=`                                        |
-| `/categories`                                                                      | ISR 300 s                        | `GET /categories`                                                                         |
-| `/brands`, `/brands/[slug]`                                                        | ISR 300 s                        | `GET /brands`, `GET /products?brand=`                                                     |
-| `/cars/[make]/[model]?year=`                                                       | ISR 300 s (SEO landing pages)    | `GET /vehicles/...`, `GET /products?make=&model=`                                         |
-| `/p/[slug]`                                                                        | ISR 300 s, featured pre-rendered | `GET /products/:slug`, `/related`, `/products/:slug/reviews`                              |
-| `/cart`                                                                            | client                           | `/cart` (guest token or customer)                                                         |
-| `/checkout`                                                                        | client                           | `GET /checkout/options`, `POST /checkout/quote`, `POST /checkout`                         |
-| `/order-received/[number]`                                                         | client                           | the placed order (customer) or tracking (guest)                                           |
-| `/track-order?number=`                                                             | client                           | `GET /orders/track?number=&phone=` (email link for guests)                                |
-| `/login`, `/register`, `/forgot-password`                                          | client                           | `/auth/*` through the relay                                                               |
-| `/reset-password?token=`, `/verify-email?token=`                                   | client                           | `/auth/reset-password`, `/auth/verify-email` (email links)                                |
-| `/account`                                                                         | client, signed in                | `/auth/me`, `/notifications`                                                              |
-| `/account/orders`, `/account/orders/[number]`                                      | client                           | `/orders`, cancel (email link for customers)                                              |
-| `/account/addresses`, `/account/wishlist`, `/account/reviews`, `/account/settings` | client                           | `/account/addresses`, `/wishlist`, `/reviews/mine`, `/auth/me`                            |
-| `/delivery`, `/contact`                                                            | ISR 600 s                        | `GET /delivery/zones`, `GET /settings/public`                                             |
-| `/returns`, `/privacy`, `/terms`                                                   | static                           | content supplied by the client before go-live                                             |
-| `/sitemap.xml`, `/robots.txt`                                                      | ISR                              | products, categories, brands                                                              |
+| Route                                                                              | Rendering                                          | API                                                                                       |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `/`                                                                                | ISR 300 s                                          | `GET /home`, `GET /settings/public`                                                       |
+| `/shop`                                                                            | dynamic, cached fetch 60 s                         | `GET /products` (q, category, brand, make/model/year, price, onSale, inStock, sort, page) |
+| `/c/[slug]`                                                                        | dynamic, cached fetches 300 s                      | `GET /categories/:slug`, `GET /products?category=`                                        |
+| `/categories`                                                                      | ISR 300 s                                          | `GET /categories`                                                                         |
+| `/brands`, `/brands/[slug]`                                                        | index ISR 300 s; brand page dynamic                | `GET /brands`, `GET /products?brand=`                                                     |
+| `/cars`, `/cars/[make]`, `/cars/[make]/[model]?year=`                              | index ISR 3600 s; make/model dynamic (SEO landing) | `GET /vehicles/...`, `GET /products?make=&model=`                                         |
+| `/p/[slug]`                                                                        | ISR 300 s, featured pre-rendered                   | `GET /products/:slug`, `/related`, `/products/:slug/reviews`                              |
+| `/cart`                                                                            | client                                             | `/cart` (guest token or customer)                                                         |
+| `/checkout`                                                                        | client                                             | `GET /checkout/options`, `POST /checkout/quote`, `POST /checkout`                         |
+| `/order-received/[number]`                                                         | client                                             | the placed order (customer) or tracking (guest)                                           |
+| `/track-order?number=`                                                             | client                                             | `GET /orders/track?number=&phone=` (email link for guests)                                |
+| `/login`, `/register`, `/forgot-password`                                          | client                                             | `/auth/*` through the relay                                                               |
+| `/reset-password?token=`, `/verify-email?token=`                                   | client                                             | `/auth/reset-password`, `/auth/verify-email` (email links)                                |
+| `/account`                                                                         | client, signed in                                  | `/auth/me`, `/notifications`                                                              |
+| `/account/orders`, `/account/orders/[number]`                                      | client                                             | `/orders`, cancel (email link for customers)                                              |
+| `/account/addresses`, `/account/wishlist`, `/account/reviews`, `/account/settings` | client                                             | `/account/addresses`, `/wishlist`, `/reviews/mine`, `/auth/me`                            |
+| `/delivery`, `/contact`                                                            | ISR 600 s                                          | `GET /delivery/zones`, `GET /settings/public`                                             |
+| `/returns`, `/privacy`, `/terms`                                                   | static                                             | content supplied by the client before go-live                                             |
+| `/sitemap.xml`, `/robots.txt`                                                      | ISR                                                | products, categories, brands                                                              |
 
 The email links the backend sends (`/verify-email`, `/reset-password`, `/account/orders/:number`,
 `/track-order?number=`) are fixed by the backend's `LINK_PATHS`; these routes must keep those paths.
 
 ### Catalogue behaviour
 
-- The URL is the state (`nuqs`): `q, category, brand, make, model, year, minPrice, maxPrice, onSale, inStock, sort,
+- The URL is the state (`lib/catalogue.ts`, parsed leniently on the server so a stale or hand-edited URL never errors): `q, category, brand, make, model, year, minPrice, maxPrice, onSale, inStock, sort,
 page`. Filters on desktop in a left column; on mobile a "Filters (3)" button opens a bottom sheet with a
   "Show N products" button. Active filters show as removable chips.
 - 24 per page (fills 2/3/4-column grids), numbered pagination (SEO, returning to a position), scroll to the top of
@@ -312,10 +314,14 @@ renders during an outage and CI builds without an API.
       and tagline when there are no banners. Admin links are followed only if they are a site path or http(s)
 - [x] Empty rails and sections are hidden; if `/home` fails, an error panel with retry links replaces the content
 
-### Phase 3 — Catalogue and search
+### Phase 3 — Catalogue and search ✅
 
-- [ ] `/shop` with URL-state filters, chips, sort, pagination, empty/loading states; filter sheet on mobile
-- [ ] Category, brand and car landing pages; search suggestions; saved "My car"
+- [x] `/shop` with URL-state filters, chips, sort, pagination, empty/loading/error states; filter sheet on mobile with
+      a live "Show N products" count; filter changes keep the old results dimmed until the new ones arrive
+- [x] Category, brand and car landing pages (`/c/…`, `/brands`, `/brands/…`, `/cars`, `/cars/…/…`); one shared
+      `CatalogueView`; unknown slugs return a real 404 (the lookup runs in a layout, before anything streams)
+- [x] Search suggestions (ARIA combobox: arrows, Enter, Esc; plain GET form without JavaScript); saved "My car"
+      (home finder and filters save it; header chip; one-tap filter in the catalogue)
 
 ### Phase 4 — Product page
 

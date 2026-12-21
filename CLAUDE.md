@@ -24,7 +24,7 @@ disagree, the backend wins and the difference is raised, not papered over.
 - No hardcoded business details (phone, WhatsApp, address, hours, socials, delivery fees): always from
   `GET /settings/public`, `GET /checkout/options` or `GET /delivery/zones`.
 - Access tokens live in memory only. Refresh happens through the same-origin relay (`app/api/auth/[...path]`);
-  nothing sensitive goes into localStorage (the guest cart token is the only stored value).
+  nothing sensitive goes into localStorage (only the guest cart token and the saved "My car").
 - Every data-driven view has loading (skeleton matching the layout), empty, error (with retry) and success states.
 - Accessibility: WCAG 2.2 AA, visible focus, labels on every input, errors announced, one `h1` per page.
 - Keep dependencies to those in the architecture doc; add one only in the phase that needs it and say why.
