@@ -25,22 +25,22 @@ customer pays as the store's payment instructions say (there is no online paymen
 
 ## 2. Technology stack
 
-| Concern       | Choice                                                                                           | Why                                                                         |
-| ------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Framework     | Next.js 15.5 (App Router, React 19, Server Components), TypeScript strict                        | Same as the other client storefronts; SSR/ISR for speed and SEO             |
-| Styling       | Tailwind CSS 4 with design tokens as CSS variables                                               | Tokens make a re-brand a one-file change                                    |
-| UI primitives | Radix (Dialog for sheets/drawers, Accordion, Popover) — only what is used                        | Accessible focus handling without a component library                       |
-| Client data   | TanStack Query 5 (cart, wishlist, account, checkout)                                             | Cart and account are per-visitor and change often: caching and invalidation |
-| URL state     | `nuqs` (filters, sort, page)                                                                     | Shareable, back-button-safe catalogue state                                 |
-| Forms         | react-hook-form + Zod (rules mirror the backend)                                                 |                                                                             |
-| Icons         | lucide-react                                                                                     |                                                                             |
-| Carousel      | Embla (home rails, product gallery swipe)                                                        | Small, touch-first                                                          |
-| Toasts        | sonner                                                                                           |                                                                             |
-| Images        | `next/image` with the API's 400/800/1600 px WebP variants                                        | Phones never download the 1600 px file                                      |
-| Fonts         | `next/font`: Barlow Semi Condensed 600/700 (display), Inter (body), self-hosted, `display: swap` |                                                                             |
-| Tests         | Vitest (utils, formatting, client logic), Playwright (key flows at 375 px and 1280 px)           |                                                                             |
-| Lint          | ESLint (next, jsx-a11y) + Prettier (tailwind plugin)                                             |                                                                             |
-| Deploy        | Docker (`output: 'standalone'`) on the shared server behind Caddy, or Vercel                     | Works either way thanks to the auth relay (section 6)                       |
+| Concern       | Choice                                                                                              | Why                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Framework     | Next.js 15.5 (App Router, React 19, Server Components), TypeScript strict                           | Same as the other client storefronts; SSR/ISR for speed and SEO             |
+| Styling       | Tailwind CSS 4 with design tokens as CSS variables                                                  | Tokens make a re-brand a one-file change                                    |
+| UI primitives | Radix (Dialog for sheets/drawers, Accordion, Popover) — only what is used                           | Accessible focus handling without a component library                       |
+| Client data   | TanStack Query 5 (cart, wishlist, account, checkout)                                                | Cart and account are per-visitor and change often: caching and invalidation |
+| URL state     | `nuqs` (filters, sort, page)                                                                        | Shareable, back-button-safe catalogue state                                 |
+| Forms         | react-hook-form + Zod (rules mirror the backend)                                                    |                                                                             |
+| Icons         | lucide-react                                                                                        |                                                                             |
+| Carousel      | CSS scroll snap + a small client scroller (no library); Embla only if the gallery needs it          | Swipe works before JS loads; zero bundle cost                               |
+| Toasts        | sonner                                                                                              |                                                                             |
+| Images        | `<img srcset>` over the API's 400/800/1600 px WebP variants (`ApiImage`); `next/image` for the logo | The API already resizes; no second resize on our server                     |
+| Fonts         | `next/font`: Barlow Semi Condensed 600/700 (display), Inter (body), self-hosted, `display: swap`    |                                                                             |
+| Tests         | Vitest (utils, formatting, client logic), Playwright (key flows at 375 px and 1280 px)              |                                                                             |
+| Lint          | ESLint (next, jsx-a11y) + Prettier (tailwind plugin)                                                |                                                                             |
+| Deploy        | Docker (`output: 'standalone'`) on the shared server behind Caddy, or Vercel                        | Works either way thanks to the auth relay (section 6)                       |
 
 Next.js 16 is current; this app stays on 15.5 to share tooling and patterns with the sibling storefronts. Upgrade
 later as one deliberate step.
@@ -235,7 +235,7 @@ Car Accessories NBO`; car pages: `{Make} {Model} Accessories in Kenya`.
 - Lighthouse mobile: Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95, SEO 100.
 - LCP < 2.5 s on 4G (hero image `priority`, ≤ 150 KB), CLS < 0.05, INP < 200 ms.
 - First-load JS for Home < 130 KB gzipped; no client-side fetching for the initial content of catalogue pages.
-- Every image through `next/image` with explicit `sizes`.
+- Every image has explicit `sizes` (API images via `ApiImage` with the backend's srcset); below-the-fold images lazy, the hero eager with high fetch priority.
 
 ## 9. Security
 
@@ -303,10 +303,14 @@ Notes: muted text and sale red were darkened from the first draft so every token
 numerically). Settings and the category tree fall back to defaults when the API is unreachable, so the shell
 renders during an outage and CI builds without an API.
 
-### Phase 2 — Home
+### Phase 2 — Home ✅
 
-- [ ] `GET /home`: hero banner(s), highlights bar, featured categories, product rails (featured, best sellers, new
+- [x] `GET /home`: hero banner(s), highlights bar, featured categories, product rails (featured, best sellers, new
       arrivals, on sale), featured brands, "Shop by car" finder
+- [x] Product card (image, sale and ribbon badges, brand, name, rating, price, stock hint; whole card one link)
+- [x] Hero: art-directed `<picture>` (portrait image on phones), several banners swipe, never autoplay; store name
+      and tagline when there are no banners. Admin links are followed only if they are a site path or http(s)
+- [x] Empty rails and sections are hidden; if `/home` fails, an error panel with retry links replaces the content
 
 ### Phase 3 — Catalogue and search
 
@@ -327,6 +331,7 @@ renders during an outage and CI builds without an API.
 ### Phase 6 — Cart
 
 - [ ] Guest cart token, cart drawer and page, coupons, free-delivery progress, merge on sign-in, wishlist hearts
+- [ ] "Add to cart" and wishlist buttons on product cards (the card is ready for them)
 
 ### Phase 7 — Checkout
 

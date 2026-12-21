@@ -138,3 +138,64 @@ export interface ProductCardDto extends PricingDto {
   badge: string | null;
   isUniversal: boolean;
 }
+
+// ─── Brands and vehicles ─────────────────────────────────────────────────────
+
+/** brands.mapper.ts — GET /brands */
+export interface PublicBrandDto {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  logo: StoredImage | null;
+  isFeatured: boolean;
+  /** Active products of this brand. */
+  productCount: number;
+}
+
+/** vehicles.mapper.ts — GET /vehicles/makes */
+export interface PublicMakeDto {
+  id: string;
+  name: string;
+  slug: string;
+  logo: StoredImage | null;
+  isFeatured: boolean;
+  modelCount: number;
+}
+
+/** GET /vehicles/makes/:slug/models */
+export interface PublicModelDto {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+// ─── Home ────────────────────────────────────────────────────────────────────
+
+/** banners.mapper.ts */
+export interface PublicBannerDto {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  kicker: string | null;
+  ctaLabel: string | null;
+  ctaLink: string | null;
+  /** Wide image at 1600/800/400 px for srcset. */
+  image: StoredImage | null;
+  /** Portrait image for phones; falls back to `image` when not uploaded. */
+  mobileImage: StoredImage | null;
+}
+
+/** home.service.ts — GET /home. Rails hold in-stock products only; empty rails are empty lists. */
+export interface HomeDto {
+  hero: PublicBannerDto[];
+  promos: PublicBannerDto[];
+  featuredCategories: Omit<PublicCategoryNode, 'children'>[];
+  featuredProducts: ProductCardDto[];
+  bestSellers: ProductCardDto[];
+  newArrivals: ProductCardDto[];
+  onSale: ProductCardDto[];
+  featuredBrands: PublicBrandDto[];
+  /** Trust-bar items from settings. */
+  highlights: string[];
+}

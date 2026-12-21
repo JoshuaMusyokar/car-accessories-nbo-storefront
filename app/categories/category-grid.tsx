@@ -1,11 +1,15 @@
-import Image from 'next/image';
 import Link from 'next/link';
 
+import { ApiImage } from '@/components/ui/api-image';
 import type { PublicCategoryNode } from '@/lib/api/types';
 import { plural } from '@/lib/format';
 
 /** Two columns on phones (easy to tap), more as space allows. */
-export function CategoryGrid({ categories }: { categories: PublicCategoryNode[] }) {
+export function CategoryGrid({
+  categories,
+}: {
+  categories: Omit<PublicCategoryNode, 'children'>[];
+}) {
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4">
       {categories.map((c) => (
@@ -15,12 +19,11 @@ export function CategoryGrid({ categories }: { categories: PublicCategoryNode[] 
             className="group flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface transition-colors hover:border-ink-3"
           >
             <div className="relative aspect-[4/3] bg-surface-2">
-              <Image
-                src={c.image?.mediumUrl ?? '/brand/product-placeholder.svg'}
+              <ApiImage
+                image={c.image}
                 alt=""
-                fill
                 sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw"
-                className="object-cover transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none"
+                className="absolute inset-0 object-cover transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none"
               />
             </div>
             <div className="p-3">
