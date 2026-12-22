@@ -2,6 +2,7 @@
 // Client component: shows the signed-in shopper's own details from the in-memory session.
 
 import { LogOut, MailWarning } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -12,6 +13,8 @@ import { resendVerification } from '@/lib/api/account';
 import { errorMessage } from '@/lib/api/errors';
 import { signOut } from '@/lib/auth/session';
 import { formatDate, formatPhone } from '@/lib/format';
+
+import { RecentOrders } from './recent-orders';
 
 export function AccountOverview({ welcome }: { welcome: boolean }) {
   const session = useSession();
@@ -76,9 +79,17 @@ export function AccountOverview({ welcome }: { welcome: boolean }) {
       )}
 
       <section aria-labelledby="details" className="rounded-card border border-line bg-surface p-4">
-        <h2 id="details" className="text-lg">
-          Your details
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="details" className="text-lg">
+            Your details
+          </h2>
+          <Link
+            href="/account/settings"
+            className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+          >
+            Edit
+          </Link>
+        </div>
         <dl className="mt-2 divide-y divide-line text-sm">
           {[
             ['Name', user.fullName],
@@ -93,6 +104,8 @@ export function AccountOverview({ welcome }: { welcome: boolean }) {
           ))}
         </dl>
       </section>
+
+      <RecentOrders />
 
       <section aria-labelledby="signout" className="rounded-card border border-line bg-surface p-4">
         <h2 id="signout" className="text-lg">

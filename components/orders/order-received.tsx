@@ -187,12 +187,29 @@ export function OrderReceived({
       )}
       {view.kind === 'order' && <OrderDetails order={view.order} />}
 
-      <Link
-        href="/shop"
-        className="mt-6 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-      >
-        Continue shopping
-      </Link>
+      <div className="mt-6 flex flex-wrap gap-x-6">
+        {view.kind === 'order' && session.status === 'signed-in' ? (
+          <Link
+            href={`/account/orders/${encodeURIComponent(orderNumber)}`}
+            className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+          >
+            See it in My orders
+          </Link>
+        ) : (
+          <Link
+            href={`/track-order?number=${encodeURIComponent(orderNumber)}`}
+            className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+          >
+            Track this order later
+          </Link>
+        )}
+        <Link
+          href="/shop"
+          className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+        >
+          Continue shopping
+        </Link>
+      </div>
     </div>
   );
 }

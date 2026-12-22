@@ -1,7 +1,6 @@
 'use client';
 // Client component: depends on the session; signed-out shoppers get a sign-in link back here.
 
-import { Star } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useId, useRef, useState, type FormEvent } from 'react';
@@ -14,7 +13,8 @@ import { loginHref } from '@/lib/auth/next-path';
 import { cn } from '@/lib/cn';
 import { focusFirstError, formErrors, NO_ERRORS } from '@/lib/forms';
 
-const LABELS = ['Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+import { StarInput } from './star-input';
+
 const TEXTAREA =
   'w-full rounded-btn border bg-surface px-3 py-2.5 text-[16px] text-ink placeholder:text-ink-3';
 
@@ -95,46 +95,7 @@ export function WriteReview({
         Review {productName}
       </h3>
       <FormAlert message={errors.form} />
-      <fieldset aria-describedby={errors.fields.rating ? `${ids}-rating-error` : undefined}>
-        <legend className="mb-1 text-sm font-medium text-ink">Your rating</legend>
-        <div className="flex items-center gap-1">
-          {LABELS.map((label, i) => {
-            const value = i + 1;
-            return (
-              <label key={value} className="relative cursor-pointer">
-                <input
-                  type="radio"
-                  name="rating"
-                  value={value}
-                  checked={rating === value}
-                  onChange={() => setRating(value)}
-                  className="peer sr-only"
-                />
-                <span className="flex size-11 items-center justify-center rounded-btn peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
-                  <Star
-                    aria-hidden
-                    className={cn(
-                      'size-7',
-                      value <= rating ? 'fill-accent text-accent' : 'text-ink-3',
-                    )}
-                  />
-                </span>
-                <span className="sr-only">
-                  {value} {value === 1 ? 'star' : 'stars'}, {label}
-                </span>
-              </label>
-            );
-          })}
-          <span aria-hidden className="ml-2 text-sm text-ink-2">
-            {rating ? LABELS[rating - 1] : ''}
-          </span>
-        </div>
-        {errors.fields.rating && (
-          <p id={`${ids}-rating-error`} className="mt-1 text-sm font-medium text-sale">
-            {errors.fields.rating}
-          </p>
-        )}
-      </fieldset>
+      <StarInput value={rating} onChange={setRating} error={errors.fields.rating} />
       <div>
         <label htmlFor={`${ids}-title`} className="mb-1 block text-sm font-medium text-ink">
           Title <span className="font-normal text-ink-2">(optional)</span>

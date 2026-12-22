@@ -405,10 +405,29 @@ renders during an outage and CI builds without an API.
     of an attempt still cannot create a second order.
   - Links to the order in the account and to order tracking arrive with those pages in Phase 8.
 
-### Phase 8 — After the order
+### Phase 8 — After the order ✅
 
-- [ ] My orders + detail + cancel, guest order tracking, addresses, my reviews (list and edit), notifications,
-      profile and password (the account nav gains each section as it lands)
+- [x] Account menu with every section (My account, Orders, Addresses, Wishlist, Reviews, Notifications with the
+      unread count, Settings); on phones it scrolls sideways and keeps the current section in view
+- [x] `/account`: recent orders (latest three) and an "Edit" link to settings
+- [x] `/account/orders`: lean rows (thumbnail, first item, badges, total), a status filter, "Show more orders"
+- [x] `/account/orders/[number]` (the path order emails and notifications link to): details, delivery (courier,
+      tracking reference and rider when the shop adds them), progress timeline, "Ask about this order" on WhatsApp,
+      and "Cancel order" (when the API allows it) with an optional reason in a confirm dialog. An order not in the
+      account offers tracking instead
+- [x] `/track-order?number=` (the path guest emails link to): order number and phone number, then the same details
+      and timeline
+- [x] `/account/addresses`: add, edit, delete (confirm), make default; the delivery area is optional (the API
+      matches it from county and town) and each card shows the area, fee and days
+- [x] `/account/reviews`: status (waiting, published, not published), the shop's reply, edit (back to moderation)
+      and delete; the star picker is shared with the product page
+- [x] `/account/notifications`: unread first-class, open (marks read and follows the link, only within the shop),
+      mark all as read, delete one, clear read, "Show older"
+- [x] `/account/settings`: name, phone and email (a new email needs the current password and is confirmed by
+      email); change password (other devices are signed out, this one stays signed in)
+- [x] The order-received page links to the order in the account (signed in) or to tracking (guests)
+- Notes: a 204 (delete) response is now handled by the API client; links in notifications are data from the API,
+  so only paths inside the shop are followed.
 
 ### Phase 9 — Content and SEO
 

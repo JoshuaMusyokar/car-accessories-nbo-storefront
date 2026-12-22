@@ -492,3 +492,49 @@ export interface OrderDto {
   /** Display text only: there is no online payment. */
   paymentInstructions: string | null;
 }
+
+// ─── Account (Phase 8) ───────────────────────────────────────────────────────
+
+/** orders.mapper.ts: a lean row for "My orders". */
+export interface OrderSummaryDto {
+  orderNumber: string;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  placedAt: string;
+  total: number;
+  itemCount: number;
+  firstItemName: string | null;
+  imageUrl: string | null;
+}
+
+export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+/** reviews.mapper.ts */
+export interface MyReviewDto {
+  id: string;
+  rating: number;
+  title: string | null;
+  comment: string | null;
+  isVerifiedPurchase: boolean;
+  adminReply: string | null;
+  createdAt: string;
+  status: ReviewStatus;
+  product: { id: string; name: string; slug: string; image: StoredImage | null };
+  updatedAt: string;
+}
+
+export type NotificationType =
+  'NEW_ORDER' | 'ORDER_STATUS' | 'ORDER_CANCELLED' | 'LOW_STOCK' | 'NEW_REVIEW' | 'SYSTEM';
+
+/** notifications.service.ts */
+export interface NotificationDto {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  /** Storefront path to open, e.g. /account/orders/CAN-2612-00042. */
+  link: string | null;
+  data: unknown;
+  read: boolean;
+  createdAt: string;
+}

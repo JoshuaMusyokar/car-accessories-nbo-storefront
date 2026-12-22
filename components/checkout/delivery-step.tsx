@@ -53,13 +53,14 @@ export function addressLines(a: Pick<AddressDto, 'street' | 'area' | 'town' | 'c
 }
 
 /** The zones, grouped by county as shoppers think of them. */
-function ZoneSelect({
+export function ZoneSelect({
   zones,
   value,
   onChange,
   error,
   label,
   hint,
+  emptyLabel = 'Choose your area',
 }: {
   zones: ZoneDto[];
   value: string;
@@ -67,6 +68,7 @@ function ZoneSelect({
   error?: string;
   label: string;
   hint?: string;
+  emptyLabel?: string;
 }) {
   const id = useId();
   const counties = [...new Set(zones.map((z) => z.county))].sort();
@@ -85,7 +87,7 @@ function ZoneSelect({
         aria-describedby={describedBy || undefined}
         className={cn(SELECT, error ? 'border-sale' : 'border-line')}
       >
-        <option value="">Choose your area</option>
+        <option value="">{emptyLabel}</option>
         {counties.map((county) => (
           <optgroup key={county} label={county}>
             {zones

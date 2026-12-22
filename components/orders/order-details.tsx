@@ -2,11 +2,11 @@ import { MapPin, Store } from 'lucide-react';
 import Link from 'next/link';
 
 import { PaymentInstructions } from '@/components/checkout/review-step';
-import { Badge } from '@/components/ui/badge';
 import type { OrderDto } from '@/lib/api/types';
-import { formatDate, formatDateTime, formatKsh, formatPhone } from '@/lib/format';
-import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '@/lib/orders';
+import { formatDate, formatDateTime, formatKsh, formatPhone, telHref } from '@/lib/format';
 import { deliveryDays } from '@/lib/product';
+
+import { OrderBadges } from './order-status';
 
 /** An order as the API returned it: lines, totals, delivery and how to pay. */
 export function OrderDetails({ order }: { order: OrderDto }) {
@@ -15,10 +15,7 @@ export function OrderDetails({ order }: { order: OrderDto }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Badge tone="dark">{ORDER_STATUS_LABEL[order.status]}</Badge>
-        <Badge tone={order.paymentStatus === 'PAID' ? 'success' : 'warning'}>
-          {PAYMENT_STATUS_LABEL[order.paymentStatus]}
-        </Badge>
+        <OrderBadges status={order.status} payment={order.paymentStatus} />
         <span className="text-ink-2">Placed {formatDateTime(order.placedAt)}</span>
       </div>
 
@@ -51,7 +48,7 @@ export function OrderDetails({ order }: { order: OrderDto }) {
                 {item.slug ? (
                   <Link
                     href={`/p/${item.slug}`}
-                    className="line-clamp-2 font-medium text-ink hover:underline"
+                    className="-my-3 line-clamp-2 py-3 font-medium text-ink hover:underline"
                   >
                     {item.name}
                   </Link>
@@ -132,6 +129,38 @@ export function OrderDetails({ order }: { order: OrderDto }) {
                   ? `Usually ${deliveryDays(d.estimatedDaysMin, d.estimatedDaysMax).toLowerCase()}`
                   : null}
             </p>
+          )}
+          {d && (d.courierName || d.trackingReference || d.riderName) && (
+            <dl className="mt-2 space-y-0.5 text-ink-2">
+              {d.courierName && (
+                <div>
+                  <dt className="inline">Courier: </dt>
+                  <dd className="inline text-ink">{d.courierName}</dd>
+                </div>
+              )}
+              {d.trackingReference && (
+                <div>
+                  <dt className="inline">Tracking reference: </dt>
+                  <dd className="inline text-ink">{d.trackingReference}</dd>
+                </div>
+              )}
+              {d.riderName && (
+                <div>
+                  <dt className="inline">Rider: </dt>
+                  <dd className="inline text-ink">
+                    {d.riderName}
+                    {d.riderPhone && (
+                      <>
+                        {' · '}
+                        <a href={telHref(d.riderPhone)} className="underline underline-offset-4">
+                          {formatPhone(d.riderPhone)}
+                        </a>
+                      </>
+                    )}
+                  </dd>
+                </div>
+              )}
+            </dl>
           )}
         </section>
         <section

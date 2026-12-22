@@ -49,6 +49,8 @@ interface Envelope<T> {
 
 /** Unwraps `{ success, data, meta }` or throws the backend's error as an ApiError. */
 export async function unwrap<T>(res: Response): Promise<{ data: T; meta?: PageMeta }> {
+  // 204 No Content (deletes): success with nothing to unwrap.
+  if (res.status === 204) return { data: undefined as T };
   let json: Envelope<T>;
   try {
     json = (await res.json()) as Envelope<T>;
