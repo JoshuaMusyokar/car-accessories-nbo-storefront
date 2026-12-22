@@ -66,3 +66,10 @@ export function whatsappHref(number: string, message?: string): string {
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/** "Lois Plaza, Nairobi"; the stored address often ends with the city already, so no "Nairobi, Nairobi". */
+export function storeAddress(s: { address: string | null; city: string | null }): string {
+  if (s.address && s.city && s.address.toLowerCase().includes(s.city.toLowerCase()))
+    return s.address;
+  return [s.address, s.city].filter(Boolean).join(', ');
+}

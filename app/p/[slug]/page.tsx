@@ -13,6 +13,7 @@ import { Reviews, Stars } from '@/components/product/reviews';
 import { StockHint } from '@/components/product/stock-hint';
 import { WriteReview } from '@/components/product/write-review';
 import { ViewTracker } from '@/components/product/view-tracker';
+import { JsonLd } from '@/components/seo/json-ld';
 import { WishlistButton } from '@/components/wishlist/wishlist-button';
 import { Badge } from '@/components/ui/badge';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
@@ -28,7 +29,7 @@ import {
 } from '@/lib/api/product';
 import { getSettings } from '@/lib/api/settings';
 import { formatDate, plural } from '@/lib/format';
-import { jsonLdString, productJsonLd } from '@/lib/product';
+import { productJsonLd } from '@/lib/product';
 import { SITE_URL } from '@/lib/site';
 
 interface Props {
@@ -57,7 +58,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: product.name,
       description: description ?? undefined,
       url: `/p/${product.slug}`,
-      ...(image ? { images: [{ url: image.url, alt: image.alt ?? product.name }] } : {}),
+      // Without a photo, the shop's default share image (a page-level openGraph replaces it).
+      images: image
+        ? [{ url: image.url, alt: image.alt ?? product.name }]
+        : [{ url: '/opengraph-image', width: 1200, height: 630, alt: product.name }],
     },
   };
 }
@@ -78,13 +82,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        // Escaped by jsonLdString: no "<" survives, so product text cannot close the tag.
-        dangerouslySetInnerHTML={{
-          __html: jsonLdString(productJsonLd(product, url, settings.currency)),
-        }}
-      />
+      <JsonLd data={productJsonLd(product, url, settings.currency)} />
       <ViewTracker slug={product.slug} />
 
       <Container className="pt-2 pb-8 md:pt-4 md:pb-12">

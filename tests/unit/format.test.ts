@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { cn } from '@/lib/cn';
 import {
   formatDate,
+  storeAddress,
   formatDateTime,
   formatKsh,
   formatPhone,
@@ -57,5 +58,16 @@ describe('small helpers', () => {
   });
   it('joins class names', () => {
     expect(cn('a', false, null, undefined, 'b')).toBe('a b');
+  });
+});
+
+describe('storeAddress', () => {
+  it('does not repeat the city', () => {
+    expect(storeAddress({ address: 'Lois Plaza, Nairobi', city: 'Nairobi' })).toBe(
+      'Lois Plaza, Nairobi',
+    );
+    expect(storeAddress({ address: 'Lois Plaza', city: 'Nairobi' })).toBe('Lois Plaza, Nairobi');
+    expect(storeAddress({ address: null, city: 'Nairobi' })).toBe('Nairobi');
+    expect(storeAddress({ address: null, city: null })).toBe('');
   });
 });

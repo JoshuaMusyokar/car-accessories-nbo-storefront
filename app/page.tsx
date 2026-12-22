@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { BrandStrip } from '@/components/home/brand-strip';
@@ -15,6 +16,8 @@ import { getSettings } from '@/lib/api/settings';
 import { CategoryGrid } from './categories/category-grid';
 
 export const revalidate = 300;
+
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 /** One API call for the page content (GET /home), plus cached settings and makes. */
 export default async function HomePage() {

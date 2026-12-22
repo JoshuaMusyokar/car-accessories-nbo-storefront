@@ -104,8 +104,3 @@ export function productJsonLd(p: ProductDetailDto, url: string, currency: string
     },
   };
 }
-
-/** JSON for a <script> tag: "<" is escaped so content can never close the tag. */
-export function jsonLdString(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, '\\u003c');
-}

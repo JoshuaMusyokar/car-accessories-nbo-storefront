@@ -429,9 +429,24 @@ renders during an outage and CI builds without an API.
 - Notes: a 204 (delete) response is now handled by the API client; links in notifications are data from the API,
   so only paths inside the shop are followed.
 
-### Phase 9 — Content and SEO
+### Phase 9 — Content and SEO ✅
 
-- [ ] Delivery, contact, returns, privacy and terms pages; metadata, JSON-LD, sitemap, robots, OG image, manifest
+- [x] `/delivery`: every zone (fee, days, towns, note, zone free-delivery threshold), the store-wide free threshold,
+      pickup with address and hours, how it works and the payment instructions, all from the API
+- [x] `/contact`: WhatsApp, call, email and visit cards, opening hours and quick help, all from settings (no contact
+      form: the backend has no endpoint for one; WhatsApp is the primary channel)
+- [x] `/returns`, `/privacy`, `/terms`: complete drafts describing what this shop and site actually do (no online
+      payment, staff confirm payment, self-cancel while unpaid, the real cookies and browser storage). The return
+      window and "last updated" date live in `lib/policies.ts`. **The shop must review the wording before launch.**
+- [x] JSON-LD: AutoPartsStore in the root layout (contacts, address, socials, and opening hours parsed from the
+      free-text settings; rows that cannot be read for certain are left out); BreadcrumbList from every breadcrumb
+      trail; Product as before. All through `<JsonLd>`, which escapes `<`
+- [x] `sitemap.xml` (hourly): static pages, categories with products, brands, makes, models and every active
+      product (paged at the API's 100 maximum); `robots.txt` keeps account, cart, checkout, tracking, sign-in and
+      `/api/` out
+- [x] Staging: `NEXT_PUBLIC_NOINDEX=1` blocks everything in robots.txt and adds noindex to every page
+- [x] Default share image (`opengraph-image`, from the store name and tagline); products without a photo fall back
+      to it. Manifest with PNG icons (192, 512, maskable) and an Apple touch icon; home page canonical
 
 ### Phase 10 — Quality and launch
 

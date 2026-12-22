@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FitmentDto, ProductDetailDto, ZoneDto } from '@/lib/api/types';
-import {
-  checkFit,
-  deliveryDays,
-  headlineZone,
-  jsonLdString,
-  productJsonLd,
-  yearRange,
-} from '@/lib/product';
+import { checkFit, deliveryDays, headlineZone, productJsonLd, yearRange } from '@/lib/product';
+import { jsonLdString } from '@/lib/seo';
 
 const f = (
   make: string,

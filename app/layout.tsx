@@ -10,7 +10,9 @@ import { CartProvider } from '@/components/cart/cart-provider';
 import { BottomNav } from '@/components/layout/bottom-nav';
 import { Footer } from '@/components/layout/footer';
 import { Header } from '@/components/layout/header';
+import { JsonLd } from '@/components/seo/json-ld';
 import { getCategoryTree, getSettings } from '@/lib/api/settings';
+import { storeJsonLd } from '@/lib/seo';
 import { SITE_URL } from '@/lib/site';
 
 import '@/styles/globals.css';
@@ -43,6 +45,8 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: s.storeName,
     openGraph: { type: 'website', siteName: s.storeName, locale: 'en_KE', description },
     formatDetection: { telephone: false },
+    // Staging: keep every page out of search (robots.txt says the same).
+    ...(process.env.NEXT_PUBLIC_NOINDEX === '1' ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
@@ -59,6 +63,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en-KE" className={`${inter.variable} ${barlow.variable}`}>
       <body className="flex min-h-dvh flex-col">
+        <JsonLd data={storeJsonLd(settings, SITE_URL)} />
         <SessionRestorer />
         <CartProvider>
           <WishlistProvider>

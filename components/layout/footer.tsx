@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 
 import { Container } from '@/components/ui/container';
 import type { PublicCategoryNode, PublicSettingsDto, SocialNetwork } from '@/lib/api/types';
-import { formatPhone, telHref, whatsappHref } from '@/lib/format';
+import { formatPhone, storeAddress, telHref, whatsappHref } from '@/lib/format';
 
 const SOCIAL_LABELS: Record<SocialNetwork, string> = {
   facebook: 'Facebook',
@@ -63,11 +63,7 @@ export function Footer({
   const socials = (Object.entries(s.socialLinks) as [SocialNetwork, string | null][]).filter(
     (e): e is [SocialNetwork, string] => Boolean(e[1]),
   );
-  // The stored address often ends with the city already; don't print "Nairobi, Nairobi".
-  const address =
-    s.address && s.city && s.address.toLowerCase().includes(s.city.toLowerCase())
-      ? s.address
-      : [s.address, s.city].filter(Boolean).join(', ');
+  const address = storeAddress(s);
   const icon = 'size-4';
 
   return (
