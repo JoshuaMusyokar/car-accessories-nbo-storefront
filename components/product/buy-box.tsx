@@ -2,11 +2,12 @@
 // Client component: quantity, Add to cart (the visitor's browser cart) and the phone sticky bar,
 // which share one quantity and one pending state.
 
-import { Check, MessageCircle, Minus, Plus, ShoppingCart } from 'lucide-react';
+import { Check, MessageCircle, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useCart } from '@/components/cart/cart-provider';
+import { Stepper } from '@/components/cart/stepper';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { Price } from '@/components/ui/price';
 import { errorMessage } from '@/lib/api/errors';
@@ -42,7 +43,6 @@ export function BuyBox({
   productUrl: string;
   whatsappNumber: string | null;
 }) {
-  const ids = useId();
   const { add } = useCart();
   const [qty, setQty] = useState(1);
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
@@ -90,7 +90,8 @@ export function BuyBox({
     if (status.kind === 'adding') return;
     setStatus({ kind: 'adding' });
     try {
-      const cart = await add(product.id, qty);
+      // Desktop: the drawer opens. Phones: the inline message below confirms (no extra notice).
+      const cart = await add(product.id, qty, { name: product.name, notice: false });
       setStatus({ kind: 'added', quantity: qty, itemCount: cart.itemCount });
     } catch (err) {
       setStatus({ kind: 'error', message: errorMessage(err) });
@@ -106,45 +107,22 @@ export function BuyBox({
       )
     : null;
 
-  const step = (delta: number) => {
-    setQty((q) => Math.max(1, Math.min(max, q + delta)));
-    if (status.kind !== 'adding') setStatus({ kind: 'idle' });
-  };
-
   return (
     <div className="space-y-3">
       {!soldOut && (
         <div className="flex items-center gap-3">
-          <span id={`${ids}-qty`} className="text-sm font-medium text-ink-2">
+          <span className="text-sm font-medium text-ink-2" aria-hidden>
             Quantity
           </span>
-          <div
-            role="group"
-            aria-labelledby={`${ids}-qty`}
-            className="inline-flex items-center rounded-btn border border-line bg-surface"
-          >
-            <button
-              type="button"
-              onClick={() => step(-1)}
-              disabled={qty <= 1}
-              className="inline-flex size-11 items-center justify-center rounded-l-btn hover:bg-surface-2 disabled:opacity-40"
-            >
-              <Minus aria-hidden className="size-4" />
-              <span className="sr-only">One fewer</span>
-            </button>
-            <output aria-live="polite" className="w-10 text-center font-semibold tabular">
-              {qty}
-            </output>
-            <button
-              type="button"
-              onClick={() => step(1)}
-              disabled={qty >= max}
-              className="inline-flex size-11 items-center justify-center rounded-r-btn hover:bg-surface-2 disabled:opacity-40"
-            >
-              <Plus aria-hidden className="size-4" />
-              <span className="sr-only">One more</span>
-            </button>
-          </div>
+          <Stepper
+            value={qty}
+            max={max}
+            onChange={(q) => {
+              setQty(q);
+              if (status.kind !== 'adding') setStatus({ kind: 'idle' });
+            }}
+            label="Quantity"
+          />
         </div>
       )}
 

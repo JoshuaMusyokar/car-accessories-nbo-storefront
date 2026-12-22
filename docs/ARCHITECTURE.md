@@ -25,22 +25,22 @@ customer pays as the store's payment instructions say (there is no online paymen
 
 ## 2. Technology stack
 
-| Concern       | Choice                                                                                              | Why                                                                         |
-| ------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Framework     | Next.js 15.5 (App Router, React 19, Server Components), TypeScript strict                           | Same as the other client storefronts; SSR/ISR for speed and SEO             |
-| Styling       | Tailwind CSS 4 with design tokens as CSS variables                                                  | Tokens make a re-brand a one-file change                                    |
-| UI primitives | Native `<dialog>` for sheets (focus trap, Esc, inert page); Radix only if a need appears            | Accessible behaviour from the platform, no bundle cost                      |
-| Client data   | TanStack Query 5 from Phase 6 (cart, wishlist, account, checkout); plain fetch before that          | Cart and account are per-visitor and change often: caching and invalidation |
-| URL state     | `lib/catalogue.ts`: parse, build and describe the catalogue URL (unit tested)                       | Shareable, back-button-safe; read on the server, so no client URL library   |
-| Forms         | react-hook-form + Zod (rules mirror the backend)                                                    |                                                                             |
-| Icons         | lucide-react                                                                                        |                                                                             |
-| Carousel      | CSS scroll snap + a small client scroller (no library); Embla only if the gallery needs it          | Swipe works before JS loads; zero bundle cost                               |
-| Toasts        | sonner                                                                                              |                                                                             |
-| Images        | `<img srcset>` over the API's 400/800/1600 px WebP variants (`ApiImage`); `next/image` for the logo | The API already resizes; no second resize on our server                     |
-| Fonts         | `next/font`: Barlow Semi Condensed 600/700 (display), Inter (body), self-hosted, `display: swap`    |                                                                             |
-| Tests         | Vitest (utils, formatting, client logic), Playwright (key flows at 375 px and 1280 px)              |                                                                             |
-| Lint          | ESLint (next, jsx-a11y) + Prettier (tailwind plugin)                                                |                                                                             |
-| Deploy        | Docker (`output: 'standalone'`) on the shared server behind Caddy, or Vercel                        | Works either way thanks to the auth relay (section 6)                       |
+| Concern       | Choice                                                                                              | Why                                                                                          |
+| ------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Framework     | Next.js 15.5 (App Router, React 19, Server Components), TypeScript strict                           | Same as the other client storefronts; SSR/ISR for speed and SEO                              |
+| Styling       | Tailwind CSS 4 with design tokens as CSS variables                                                  | Tokens make a re-brand a one-file change                                                     |
+| UI primitives | Native `<dialog>` for sheets (focus trap, Esc, inert page); Radix only if a need appears            | Accessible behaviour from the platform, no bundle cost                                       |
+| Client data   | React context per concern (session, cart, wishlist) over `lib/api/*`; no query library              | Every cart/wishlist change returns the new state, so there is nothing to cache or invalidate |
+| URL state     | `lib/catalogue.ts`: parse, build and describe the catalogue URL (unit tested)                       | Shareable, back-button-safe; read on the server, so no client URL library                    |
+| Forms         | react-hook-form + Zod (rules mirror the backend)                                                    |                                                                                              |
+| Icons         | lucide-react                                                                                        |                                                                                              |
+| Carousel      | CSS scroll snap + a small client scroller (no library); Embla only if the gallery needs it          | Swipe works before JS loads; zero bundle cost                                                |
+| Toasts        | sonner                                                                                              |                                                                                              |
+| Images        | `<img srcset>` over the API's 400/800/1600 px WebP variants (`ApiImage`); `next/image` for the logo | The API already resizes; no second resize on our server                                      |
+| Fonts         | `next/font`: Barlow Semi Condensed 600/700 (display), Inter (body), self-hosted, `display: swap`    |                                                                                              |
+| Tests         | Vitest (utils, formatting, client logic), Playwright (key flows at 375 px and 1280 px)              |                                                                                              |
+| Lint          | ESLint (next, jsx-a11y) + Prettier (tailwind plugin)                                                |                                                                                              |
+| Deploy        | Docker (`output: 'standalone'`) on the shared server behind Caddy, or Vercel                        | Works either way thanks to the auth relay (section 6)                                        |
 
 Next.js 16 is current; this app stays on 15.5 to share tooling and patterns with the sibling storefronts. Upgrade
 later as one deliberate step.
@@ -228,8 +228,8 @@ carts, returns `cartToken: null`, and the client deletes it.
 - Catalogue pages: ISR (`revalidate` 300 s; settings 600 s) on top of the API's own `Cache-Control`.
 - On-demand revalidation (later): `POST /api/revalidate` with a secret and a tag (`product:<slug>`, `home`), which the
   admin or backend can call after edits.
-- Client queries (TanStack): cart and wishlist `staleTime` 30 s; every mutation updates the cart from the response
-  instead of refetching.
+- Cart and wishlist live in React context; every change updates them from the API's response instead of
+  refetching.
 
 ## 7. SEO
 
@@ -360,10 +360,19 @@ renders during an outage and CI builds without an API.
 - [x] The cart follows the session: on sign-in the guest cart is merged and its token dropped; on sign-out the
       badge empties
 
-### Phase 6 — Cart
+### Phase 6 — Cart ✅
 
-- [ ] Cart drawer and page (the guest token and badge landed in Phase 4), coupons, free-delivery progress, merge on sign-in, wishlist hearts
-- [ ] "Add to cart" and wishlist buttons on product cards (the card is ready for them)
+- [x] `/cart`: lines with stepper and remove, the API's line problems (`UNAVAILABLE`, `OUT_OF_STOCK`,
+      `INSUFFICIENT_STOCK` with "Change to N"), coupon apply/remove with the API's reason, free-delivery progress,
+      totals as the API computed them, Checkout (blocked with the reason while the cart cannot check out);
+      loading, empty and error states
+- [x] Cart drawer (native `<dialog>`) after "Add to cart" on tablets and desktops; a short notice with "View cart"
+      on phones; the product page confirms inline on phones
+- [x] "Add to cart" and the wishlist heart on every product card (separate tab stops above the card link); the
+      wishlist page keeps "Add to cart" and its own Remove
+- [x] Merge on sign-in and the badges landed in Phases 4–5
+- No TanStack Query: every cart and wishlist change answers with the whole new state, which replaces what is shown,
+  so a query cache would add a dependency without removing any code
 
 ### Phase 7 — Checkout
 

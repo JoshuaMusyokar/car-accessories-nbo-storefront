@@ -6,6 +6,7 @@ import { Price } from '@/components/ui/price';
 import type { ProductCardDto } from '@/lib/api/types';
 import { cn } from '@/lib/cn';
 
+import { CardAdd, CardHeart } from './card-actions';
 import { Rating } from './rating';
 import { StockHint } from './stock-hint';
 
@@ -13,16 +14,21 @@ export const CARD_IMAGE_SIZES =
   '(min-width: 1280px) 290px, (min-width: 1024px) 23vw, (min-width: 640px) 31vw, 46vw';
 
 /**
- * The most-used component. The whole card is one link (one tab stop); the wishlist heart and
- * "Add to cart" join it as separate buttons in Phases 5 and 6.
+ * The most-used component. The whole card is one link; the wishlist heart and "Add to cart" are
+ * separate buttons above it. `heart={false}` drops the heart (the wishlist page has Remove);
+ * `actions={false}` drops both.
  */
 export function ProductCard({
   product: p,
   priority = false,
+  actions = true,
+  heart = true,
   className,
 }: {
   product: ProductCardDto;
   priority?: boolean;
+  actions?: boolean;
+  heart?: boolean;
   className?: string;
 }) {
   const out = p.stockStatus === 'OUT_OF_STOCK';
@@ -52,6 +58,7 @@ export function ProductCard({
             {p.badge && <Badge tone="dark">{p.badge}</Badge>}
           </div>
         )}
+        {actions && heart && <CardHeart product={p} />}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
         {p.brand && (
@@ -72,6 +79,7 @@ export function ProductCard({
         <div className="mt-auto pt-1">
           <Price pricing={p} size="sm" showPercent={false} />
           <StockHint status={p.stockStatus} />
+          {actions && <CardAdd product={p} />}
         </div>
       </div>
     </article>

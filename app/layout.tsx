@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 
 import { SessionRestorer } from '@/components/auth/use-session';
 import { WishlistProvider } from '@/components/wishlist/wishlist-provider';
+import { AddedNotice } from '@/components/cart/added-notice';
+import { CartDrawer } from '@/components/cart/cart-drawer';
 import { CartProvider } from '@/components/cart/cart-provider';
 import { BottomNav } from '@/components/layout/bottom-nav';
 import { Footer } from '@/components/layout/footer';
@@ -75,6 +77,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <Footer settings={settings} categories={categories} />
             </div>
             <BottomNav />
+            <CartDrawer />
+            <AddedNotice />
           </WishlistProvider>
         </CartProvider>
       </body>

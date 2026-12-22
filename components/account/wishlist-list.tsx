@@ -99,7 +99,7 @@ export function WishlistList() {
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
           {state.items.map((item) => (
             <li key={item.product.id} className="flex flex-col gap-2">
-              <ProductCard product={item.product} />
+              <ProductCard product={item.product} heart={false} />
               <Button
                 variant="ghost"
                 loading={removing === item.product.id}
