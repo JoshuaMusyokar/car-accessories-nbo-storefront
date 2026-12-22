@@ -16,6 +16,7 @@ export function MyCarChip({ className }: { className?: string }) {
   const label = savedCarLabel(car);
   return (
     <div
+      data-my-car
       className={cn(
         'inline-flex max-w-full items-center rounded-full border border-frame-line bg-frame-2 text-sm text-on-frame',
         className,

@@ -61,3 +61,11 @@ export async function serverGetOrNull<T>(
     throw err;
   }
 }
+
+/** For responses whose `data` is an object that sits next to `meta` (e.g. reviews with a summary). */
+export async function serverGetWithMeta<T>(
+  path: string,
+  opts?: ServerFetchOptions,
+): Promise<{ data: T; meta?: PageMeta }> {
+  return request<T>(path, opts);
+}

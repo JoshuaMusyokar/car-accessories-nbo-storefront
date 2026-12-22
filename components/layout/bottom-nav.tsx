@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { useCart } from '@/components/cart/cart-provider';
 import { cn } from '@/lib/cn';
 
 const ITEM =
@@ -47,6 +48,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
+      id="bottom-nav"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-frame-line bg-frame pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="flex">
@@ -58,9 +60,28 @@ export function BottomNav() {
             Search
           </button>
         </li>
-        {tab('/cart', 'Cart', <ShoppingCart aria-hidden className="size-5" />)}
+        {tab(
+          '/cart',
+          'Cart',
+          <span className="relative">
+            <ShoppingCart aria-hidden className="size-5" />
+            <CartCountDot />
+          </span>,
+        )}
         {tab('/account', 'Account', <User aria-hidden className="size-5" />)}
       </ul>
     </nav>
+  );
+}
+
+/** Count on the bottom-bar cart icon; the tab's text says "Cart" and the count is announced. */
+function CartCountDot() {
+  const { count } = useCart();
+  if (count === 0) return null;
+  return (
+    <span className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] leading-4 font-bold text-on-accent tabular">
+      {count > 99 ? '99+' : count}
+      <span className="sr-only"> {count === 1 ? 'item' : 'items'}</span>
+    </span>
   );
 }

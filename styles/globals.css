@@ -80,3 +80,8 @@
 @utility pb-bottom-bar {
   padding-bottom: calc(4rem + env(safe-area-inset-bottom));
 }
+
+/* The product page's sticky "Add to cart" bar replaces the bottom tabs while it shows. */
+html[data-sticky-buy] #bottom-nav {
+  display: none;
+}

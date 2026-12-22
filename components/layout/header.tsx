@@ -5,6 +5,7 @@ import { Container } from '@/components/ui/container';
 import type { PublicCategoryNode, PublicSettingsDto } from '@/lib/api/types';
 
 import { Logo } from './logo';
+import { CartBadge } from '@/components/cart/cart-badge';
 import { MyCarChip } from '@/components/vehicle/my-car-chip';
 
 import { HeaderHeight } from './header-height';
@@ -35,7 +36,10 @@ export function Header({
           id="site-search-desktop"
           className="hidden flex-1 md:block md:max-w-xl lg:mx-auto"
         />
-        <MyCarChip className="hidden max-w-56 lg:inline-flex" />
+        {/* Visibility on a wrapper: the chip's own inline-flex would override "hidden". */}
+        <div className="hidden max-w-56 lg:block">
+          <MyCarChip />
+        </div>
         <nav aria-label="Your shop" className="ml-auto flex items-center md:ml-0">
           <Link href="/account/wishlist" className={DESKTOP_ICON_LINK}>
             <Heart aria-hidden className="size-5" />
@@ -45,14 +49,18 @@ export function Header({
             <User aria-hidden className="size-5" />
             <span className="sr-only">Account</span>
           </Link>
-          <Link href="/cart" className={ICON_LINK}>
+          <Link href="/cart" className={`relative ${ICON_LINK}`}>
             <ShoppingCart aria-hidden className="size-5" />
-            <span className="sr-only">Cart</span>
+            <CartBadge />
           </Link>
         </nav>
       </Container>
-      <Container className="space-y-2 pb-3 md:hidden">
-        <SearchBox />
+      {/* Phones: search and the car chip. Tablets: only the car chip (search is in the top row);
+          the row takes no space there unless a car is saved. */}
+      <Container className="space-y-2 pb-3 md:space-y-0 md:pb-0 md:has-[[data-my-car]]:pb-3 lg:hidden">
+        <div className="md:hidden">
+          <SearchBox />
+        </div>
         <MyCarChip />
       </Container>
       {topLevel.length > 0 && (

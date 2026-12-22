@@ -323,25 +323,38 @@ renders during an outage and CI builds without an API.
 - [x] Search suggestions (ARIA combobox: arrows, Enter, Esc; plain GET form without JavaScript); saved "My car"
       (home finder and filters save it; header chip; one-tap filter in the catalogue)
 
-### Phase 4 — Product page
+### Phase 4 — Product page ✅
 
-- [ ] Gallery, price/stock block, add to cart, wishlist, fitment check, delivery estimate, specs, description,
-      compatible vehicles, reviews, related products, sticky mobile bar, view tracking, Product JSON-LD
+- [x] `/p/[slug]` (featured products pre-rendered, the rest cached 300 s; unknown or hidden products are a real
+      404): swipe gallery with thumbnails, arrow keys and a full-screen viewer; price, sale end, stock ("Only 3
+      left"); quantity stepper capped by low stock; **Add to cart** against the guest cart (token kept, header and
+      bottom-tab badges); "Ask on WhatsApp" (or "Ask when it's back" when sold out)
+- [x] Fitment check against the saved car, using the same rule as the catalogue filter (`lib/product.ts`, unit
+      tested); a picker saves the car when none is saved; "Fits these cars" list linking to the car pages
+- [x] Delivery from the zones (quickest area, all areas in a table, free-delivery threshold, pickup); specifications,
+      description, reviews (summary, distribution, sort, "Show more", shop replies), related products
+- [x] Sticky "Add" bar on phones once the main button scrolls away (replaces the bottom tabs); one view beacon per
+      visit; Product JSON-LD (escaped) and Open Graph image
+- Moved: wishlist to Phase 5 (it needs an account), "Buy now" to Phase 7 (it goes to checkout), "Write a review"
+  to Phase 5 (signed-in customers only), the cart drawer/toast to Phase 6 (until then an inline "Added … View
+  cart" message confirms the add)
 
 ### Phase 5 — Accounts
 
 - [ ] Backend: trusted client-IP forwarding for the relay (rate limits per shopper)
 - [ ] Auth relay route, session context with silent refresh, browser client with single-flight refresh
 - [ ] Login (email or phone), register, forgot/reset password, verify email; account shell
+- [ ] Wishlist button on product page and cards; "Write a review" on the product page for signed-in customers
 
 ### Phase 6 — Cart
 
-- [ ] Guest cart token, cart drawer and page, coupons, free-delivery progress, merge on sign-in, wishlist hearts
+- [ ] Cart drawer and page (the guest token and badge landed in Phase 4), coupons, free-delivery progress, merge on sign-in, wishlist hearts
 - [ ] "Add to cart" and wishlist buttons on product cards (the card is ready for them)
 
 ### Phase 7 — Checkout
 
 - [ ] Options, address/zone or pickup, quote, idempotent place order, conflict handling, order-received page
+- [ ] "Buy now" on the product page (add, then straight to checkout)
 
 ### Phase 8 — After the order
 

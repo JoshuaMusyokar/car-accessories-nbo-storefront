@@ -205,3 +205,132 @@ export interface SuggestDto {
   products: Pick<ProductCardDto, 'id' | 'name' | 'slug' | 'image' | 'price' | 'onSale'>[];
   categories: { name: string; slug: string }[];
 }
+
+// ─── Product page ────────────────────────────────────────────────────────────
+
+export interface Spec {
+  label: string;
+  value: string;
+}
+
+/** products.mapper.ts */
+export interface FitmentDto {
+  make: { name: string; slug: string };
+  /** Null: every model of the make. */
+  model: { name: string; slug: string } | null;
+  yearFrom: number | null;
+  yearTo: number | null;
+  notes: string | null;
+}
+
+/** products.mapper.ts — GET /products/:slug */
+export interface ProductDetailDto extends Omit<ProductCardDto, 'image'> {
+  sku: string;
+  shortDescription: string | null;
+  description: string | null;
+  images: ImageDto[];
+  /** Root category first. */
+  category: CategoryCrumb[];
+  /** "Only 3 left": set when stock is low, otherwise null. */
+  lowStockQuantity: number | null;
+  specs: Spec[];
+  fitments: FitmentDto[];
+  weightGrams: number | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+}
+
+/** reviews.mapper.ts */
+export interface PublicReviewDto {
+  id: string;
+  rating: number;
+  title: string | null;
+  comment: string | null;
+  /** First name and initial ("Wanjiru K."). */
+  authorName: string;
+  isVerifiedPurchase: boolean;
+  adminReply: string | null;
+  createdAt: string;
+}
+
+/** reviews.service.ts */
+export interface ReviewSummaryDto {
+  average: number;
+  count: number;
+  /** Approved reviews per star, "5" to "1". */
+  distribution: Record<'1' | '2' | '3' | '4' | '5', number>;
+}
+
+/** GET /products/:slug/reviews: `data` is this object, `meta` paginates `items`. */
+export interface ProductReviewsDto {
+  summary: ReviewSummaryDto;
+  items: PublicReviewDto[];
+}
+
+export type ReviewSort = 'newest' | 'highest' | 'lowest';
+
+/** delivery.zones.ts — GET /delivery/zones */
+export interface ZoneDto {
+  id: string;
+  name: string;
+  county: string;
+  towns: string[];
+  description: string | null;
+  fee: number;
+  freeDeliveryThreshold: number | null;
+  estimatedDaysMin: number;
+  estimatedDaysMax: number;
+}
+
+// ─── Cart ────────────────────────────────────────────────────────────────────
+
+/** cart.mapper.ts */
+export type CartIssue = 'UNAVAILABLE' | 'OUT_OF_STOCK' | 'INSUFFICIENT_STOCK';
+
+export interface CartItemDto {
+  productId: string;
+  slug: string;
+  name: string;
+  image: ImageDto | null;
+  /** Price per unit now (sale price when on sale). */
+  unitPrice: number;
+  originalUnitPrice: number | null;
+  onSale: boolean;
+  quantity: number;
+  /** unitPrice × quantity; 0 for lines that cannot be bought. */
+  lineTotal: number;
+  stockStatus: StockStatus;
+  /** Most that can be ordered now (stock, capped at 99). 0 when unavailable. */
+  maxQuantity: number;
+  issue: CartIssue | null;
+}
+
+export interface CartCouponDto {
+  code: string;
+  description: string | null;
+  type: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_DELIVERY';
+  /** False when the coupon no longer applies (e.g. subtotal below its minimum); see message. */
+  valid: boolean;
+  message: string | null;
+  discount: number;
+}
+
+/** GET /cart and every cart change. */
+export interface CartDto {
+  /** Guests: keep this and send it as `x-cart-token`. Signed-in customers get null. */
+  cartToken: string | null;
+  items: CartItemDto[];
+  /** Units across lines, for the cart badge. */
+  itemCount: number;
+  subtotal: number;
+  coupon: CartCouponDto | null;
+  discountTotal: number;
+  /** Subtotal minus discount. Delivery is added at checkout. */
+  total: number;
+  freeDelivery: boolean;
+  freeDeliveryThreshold: number | null;
+  /** "Spend KSh X more for free delivery"; null when not applicable. */
+  amountToFreeDelivery: number | null;
+  /** False while the cart is empty or any line has an issue. */
+  canCheckout: boolean;
+}
