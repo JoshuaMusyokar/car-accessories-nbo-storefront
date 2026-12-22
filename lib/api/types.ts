@@ -334,3 +334,33 @@ export interface CartDto {
   /** False while the cart is empty or any line has an issue. */
   canCheckout: boolean;
 }
+
+// ─── Accounts ────────────────────────────────────────────────────────────────
+
+/** auth.mapper.ts */
+export interface AccountDto {
+  id: string;
+  fullName: string;
+  email: string;
+  /** 2547XXXXXXXX */
+  phone: string | null;
+  role: string;
+  status: string;
+  emailVerified: boolean;
+  createdAt: string;
+}
+
+/** auth.controller.ts: login, register and refresh. The refresh token is only ever a cookie. */
+export interface SessionResponse {
+  accessToken: string;
+  tokenType: 'Bearer';
+  /** Seconds until the access token expires. */
+  expiresIn: number;
+  user: AccountDto;
+}
+
+/** wishlist.service.ts — GET /wishlist */
+export interface WishlistItemDto {
+  addedAt: string;
+  product: ProductCardDto;
+}

@@ -1,11 +1,12 @@
-import { networkError, unwrap } from './errors';
+import { getAccessToken, refreshSession } from '../auth/session';
+import { ApiError, networkError, unwrap } from './errors';
 import type { PageMeta } from './types';
 
 /**
- * Browser-side API access for interactive leaves.
- * Never cached by the browser. The cart token is added by lib/api/cart.ts; the auth header in Phase 5.
+ * Browser-side API access for interactive leaves. Never cached by the browser.
+ * The access token comes from lib/auth/session.ts (memory only); the cart token from lib/api/cart.ts.
  */
-const BASE = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1').replace(
+const BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1').replace(
   /\/+$/,
   '',
 );
@@ -15,19 +16,25 @@ export interface ClientRequest {
   body?: unknown;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  /**
+   * `required`: send the shopper's access token (getting one from the refresh cookie first if
+   * needed) and, on a 401, refresh once and retry. `optional`: send it when signed in (cart).
+   */
+  auth?: 'required' | 'optional';
 }
 
-export async function clientRequest<T>(
+async function send(
   path: string,
-  { method = 'GET', body, headers, signal }: ClientRequest = {},
-): Promise<{ data: T; meta?: PageMeta }> {
-  let res: Response;
+  { method = 'GET', body, headers, signal }: ClientRequest,
+  token: string | null,
+): Promise<Response> {
   try {
-    res = await fetch(`${BASE}${path}`, {
+    return await fetch(`${BASE}${path}`, {
       method,
       headers: {
         Accept: 'application/json',
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...headers,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -37,6 +44,23 @@ export async function clientRequest<T>(
   } catch (err) {
     if ((err as Error).name === 'AbortError') throw err;
     throw networkError();
+  }
+}
+
+export async function clientRequest<T>(
+  path: string,
+  opts: ClientRequest = {},
+): Promise<{ data: T; meta?: PageMeta }> {
+  let token = opts.auth ? getAccessToken() : null;
+  if (opts.auth === 'required' && !token) {
+    token = await refreshSession();
+    if (!token) throw new ApiError(401, 'UNAUTHORIZED', 'Please sign in to continue.');
+  }
+  let res = await send(path, opts, token);
+  if (res.status === 401 && token) {
+    // The token expired between checks (sleeping laptop, long tab): one refresh, one retry.
+    const fresh = await refreshSession();
+    if (fresh && fresh !== token) res = await send(path, opts, fresh);
   }
   return unwrap<T>(res);
 }

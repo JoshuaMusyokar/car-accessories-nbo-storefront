@@ -9,6 +9,9 @@ async function cartCall(path: string, method: 'GET' | 'POST', body?: unknown): P
     method,
     body,
     headers: token ? { 'x-cart-token': token } : undefined,
+    // Signed in: the Bearer token makes it the customer's cart; a guest token sent with it is
+    // merged into that cart and comes back null (dropped below).
+    auth: 'optional',
   });
   writeCartToken(data.cartToken);
   return data;

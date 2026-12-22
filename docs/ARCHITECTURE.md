@@ -198,10 +198,19 @@ browser ─► /api/auth/login|refresh|logout|register (Next route handler, same
                     ◄─ Set-Cookie can_rt (rewritten: Path=/api/auth, no Domain, Secure, HttpOnly, SameSite=Lax)
 ```
 
-- The access token returned in the body is kept in memory (React context). On page load the app calls
-  `/api/auth/refresh` once; if the cookie is valid the customer is signed in again silently.
+- The access token returned in the body is kept in memory (`lib/auth/session.ts`). On page load the app calls
+  `/api/auth/refresh` once, but only when the relay's `can_session=1` hint cookie is present (script-readable,
+  holds nothing secret, same lifetime as the refresh cookie), so visitors who never signed in make no call.
+- Concurrent 401s share one refresh (the cookie rotates once); a timer refreshes a minute before expiry; a failed
+  refresh signs the tab out and clears both cookies. Sign-in and sign-out reach other tabs via BroadcastChannel.
+- Cookies are `Secure` when `NEXT_PUBLIC_SITE_URL` is https. `?next=` after sign-in accepts only a path on this
+  site (`lib/auth/next-path.ts`, unit tested).
+- **Deployment:** the relay takes the shopper's IP from the last `X-Forwarded-For` entry, which is the one the
+  reverse proxy in front of the storefront saw. Keep exactly one proxy that appends to that header (Caddy, Nginx
+  with `$proxy_add_x_forwarded_for`, or the host's edge); exposed directly, a client could choose its own
+  rate-limit bucket (nothing else depends on the IP).
 - The relay forwards only the auth endpoints, only `POST`, only JSON, and strips every other header.
-- **Backend change needed (Phase 5):** behind the relay every sign-in comes from the storefront server's IP, which
+- **Backend change (done in Phase 5):** behind the relay every sign-in comes from the storefront server's IP, which
   would merge all shoppers into one rate-limit bucket. The backend will accept a client IP header from a request
   carrying a valid `x-internal-key` (constant-time compare) and use it for rate limiting and audit, ignoring the
   header otherwise.
@@ -339,12 +348,17 @@ renders during an outage and CI builds without an API.
   to Phase 5 (signed-in customers only), the cart drawer/toast to Phase 6 (until then an inline "Added … View
   cart" message confirms the add)
 
-### Phase 5 — Accounts
+### Phase 5 — Accounts ✅
 
-- [ ] Backend: trusted client-IP forwarding for the relay (rate limits per shopper)
-- [ ] Auth relay route, session context with silent refresh, browser client with single-flight refresh
-- [ ] Login (email or phone), register, forgot/reset password, verify email; account shell
-- [ ] Wishlist button on product page and cards; "Write a review" on the product page for signed-in customers
+- [x] Backend: trusted client-IP forwarding for the relay (`x-client-ip`, honoured only with the internal key)
+- [x] Auth relay route (`/api/auth/[...path]`: five POST routes, Origin check, cookie rewrite), in-memory session
+      with silent refresh on load, single-flight refresh, a refresh a minute before expiry, one retry on 401, and
+      sign-in/sign-out shared across tabs (BroadcastChannel, no tokens sent)
+- [x] Login (email or phone, back to `?next=`), register, forgot/reset password, verify email; account shell
+      (`/account` overview: details, email confirmation with resend, sign out here / everywhere)
+- [x] Wishlist button on the product page and `/account/wishlist`; "Write a review" on the product page
+- [x] The cart follows the session: on sign-in the guest cart is merged and its token dropped; on sign-out the
+      badge empties
 
 ### Phase 6 — Cart
 
@@ -358,8 +372,8 @@ renders during an outage and CI builds without an API.
 
 ### Phase 8 — After the order
 
-- [ ] My orders + detail + cancel, guest order tracking, addresses, wishlist, my reviews + write a review,
-      notifications, profile and password
+- [ ] My orders + detail + cancel, guest order tracking, addresses, my reviews (list and edit), notifications,
+      profile and password (the account nav gains each section as it lands)
 
 ### Phase 9 — Content and SEO
 

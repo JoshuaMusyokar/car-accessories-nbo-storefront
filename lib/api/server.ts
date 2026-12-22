@@ -8,11 +8,13 @@ import type { PageMeta } from './types';
  * Uses the internal address when one is set (same host or Docker network) and sends the
  * internal key, so page rendering is not counted against the public per-IP rate limit.
  */
-const BASE = (
-  process.env.API_URL ??
-  process.env.NEXT_PUBLIC_API_URL ??
+// `||`, not `??`: an empty API_URL= (as in .env.example) must fall through too.
+export const API_BASE = (
+  process.env.API_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
   'http://localhost:4000/api/v1'
 ).replace(/\/+$/, '');
+const BASE = API_BASE;
 
 export interface ServerFetchOptions {
   /** ISR window in seconds. Defaults to 60. */

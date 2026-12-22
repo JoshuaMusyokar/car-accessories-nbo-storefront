@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 
+import { SessionRestorer } from '@/components/auth/use-session';
+import { WishlistProvider } from '@/components/wishlist/wishlist-provider';
 import { CartProvider } from '@/components/cart/cart-provider';
 import { BottomNav } from '@/components/layout/bottom-nav';
 import { Footer } from '@/components/layout/footer';
@@ -55,22 +57,25 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en-KE" className={`${inter.variable} ${barlow.variable}`}>
       <body className="flex min-h-dvh flex-col">
+        <SessionRestorer />
         <CartProvider>
-          <a
-            href="#main"
-            className="sr-only z-50 rounded-btn bg-accent px-4 py-3 font-semibold text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-          >
-            Skip to content
-          </a>
-          <Header settings={settings} categories={categories} />
-          <main id="main" tabIndex={-1} className="flex-1 outline-none">
-            {children}
-          </main>
-          {/* Room under the footer for the fixed bottom bar on phones. */}
-          <div className="bg-frame pb-bottom-bar md:pb-0">
-            <Footer settings={settings} categories={categories} />
-          </div>
-          <BottomNav />
+          <WishlistProvider>
+            <a
+              href="#main"
+              className="sr-only z-50 rounded-btn bg-accent px-4 py-3 font-semibold text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+            >
+              Skip to content
+            </a>
+            <Header settings={settings} categories={categories} />
+            <main id="main" tabIndex={-1} className="flex-1 outline-none">
+              {children}
+            </main>
+            {/* Room under the footer for the fixed bottom bar on phones. */}
+            <div className="bg-frame pb-bottom-bar md:pb-0">
+              <Footer settings={settings} categories={categories} />
+            </div>
+            <BottomNav />
+          </WishlistProvider>
         </CartProvider>
       </body>
     </html>

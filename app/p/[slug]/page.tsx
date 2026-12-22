@@ -11,7 +11,9 @@ import { FitmentList } from '@/components/product/fitment-list';
 import { Gallery } from '@/components/product/gallery';
 import { Reviews, Stars } from '@/components/product/reviews';
 import { StockHint } from '@/components/product/stock-hint';
+import { WriteReview } from '@/components/product/write-review';
 import { ViewTracker } from '@/components/product/view-tracker';
+import { WishlistButton } from '@/components/wishlist/wishlist-button';
 import { Badge } from '@/components/ui/badge';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { Container } from '@/components/ui/container';
@@ -164,6 +166,7 @@ export default async function ProductPage({ params }: Props) {
             ) : null}
 
             <BuyBox product={product} productUrl={url} whatsappNumber={settings.whatsappNumber} />
+            <WishlistButton productId={product.id} productName={product.name} />
 
             <DeliveryInfo zones={zones} settings={settings} />
           </div>
@@ -226,6 +229,9 @@ export default async function ProductPage({ params }: Props) {
             ) : (
               <p className="text-ink-2">Reviews could not be loaded right now.</p>
             )}
+            <div className="mt-6">
+              <WriteReview productId={product.id} productName={product.name} />
+            </div>
           </section>
         </div>
       </Container>

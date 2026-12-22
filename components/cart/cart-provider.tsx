@@ -4,6 +4,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { useSession } from '@/components/auth/use-session';
 import { addToCart as apiAdd, fetchCart } from '@/lib/api/cart';
 import type { CartDto } from '@/lib/api/types';
 import { readCartToken } from '@/lib/cart/token';
@@ -20,9 +21,17 @@ const CartContext = createContext<CartState | null>(null);
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartDto | null>(null);
 
-  // Restore the badge for returning guests. Visitors without a cart make no request.
+  const session = useSession();
+
+  // Load the cart once we know who is shopping: a returning guest (token) or a signed-in
+  // customer (their cart, with any guest cart merged in). Visitors with neither make no request.
+  // Signing out empties the badge: the customer's cart is not the guest's.
   useEffect(() => {
-    if (!readCartToken()) return;
+    if (session.status === 'unknown') return;
+    if (session.status === 'signed-out' && !readCartToken()) {
+      setCart(null);
+      return;
+    }
     let alive = true;
     fetchCart()
       .then((c) => alive && setCart(c))
@@ -32,7 +41,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [session.status]);
 
   const add = useCallback(async (productId: string, quantity: number) => {
     const next = await apiAdd(productId, quantity);
