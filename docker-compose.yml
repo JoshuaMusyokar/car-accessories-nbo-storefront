@@ -1,0 +1,35 @@
+# The storefront on the server, next to the backend's containers (see DEPLOY.md).
+#   docker compose up -d --build        (or ./scripts/deploy.sh <ref>)
+# Published on 127.0.0.1 only; Caddy on the host serves it publicly over HTTPS.
+services:
+  web:
+    build:
+      context: .
+      # The build reaches the API through the host (127.0.0.1:API_PORT) so pages are pre-rendered
+      # with real data. No secret is passed to the build.
+      network: host
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?Set NEXT_PUBLIC_SITE_URL in .env}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set NEXT_PUBLIC_API_URL in .env}
+        NEXT_PUBLIC_NOINDEX: ${NEXT_PUBLIC_NOINDEX:-}
+        API_URL: http://127.0.0.1:${API_PORT:-4300}/api/v1
+    image: can-storefront
+    init: true
+    restart: unless-stopped
+    environment:
+      # At run time the API is reached directly on the backend's Docker network.
+      API_URL: http://api:4000/api/v1
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env (same value as the backend)}
+    stop_grace_period: 15s
+    ports:
+      - '127.0.0.1:${WEB_PORT:-3300}:3000'
+    networks:
+      - default
+      - backend
+
+networks:
+  backend:
+    # The backend's compose network: "<folder>_default", i.e. backend_default for
+    # /srv/car-accessories-nbo/backend. Override with BACKEND_NETWORK if the folder differs.
+    name: ${BACKEND_NETWORK:-backend_default}
+    external: true

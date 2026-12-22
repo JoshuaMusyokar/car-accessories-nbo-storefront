@@ -47,16 +47,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProduct((await params).slug);
   if (!product) return {};
   const description =
-    product.metaDescription ?? product.shortDescription ?? product.description?.slice(0, 160);
+    product.metaDescription ??
+    product.shortDescription ??
+    product.description?.slice(0, 160) ??
+    `${product.name}: price in Kenya, fitment and delivery across Nairobi.`;
   const image = product.images[0];
   return {
     title: product.metaTitle ?? product.name,
-    description: description ?? undefined,
+    description,
     alternates: { canonical: `/p/${product.slug}` },
     openGraph: {
       type: 'website',
       title: product.name,
-      description: description ?? undefined,
+      description,
       url: `/p/${product.slug}`,
       // Without a photo, the shop's default share image (a page-level openGraph replaces it).
       images: image

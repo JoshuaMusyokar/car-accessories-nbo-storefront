@@ -1,0 +1,16 @@
+# Append to /etc/caddy/Caddyfile, then: sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+# Caddy obtains the HTTPS certificates itself once DNS points at the server.
+# Replace the host names if the shop uses another domain; keep the port in step with WEB_PORT in .env.
+caraccessoriesnbo.co.ke {
+	encode zstd gzip
+	# Security headers (CSP, HSTS, frame and referrer rules) come from the app (next.config.ts).
+	reverse_proxy 127.0.0.1:3300
+	log {
+		output file /var/log/caddy/carstore.log
+		format json
+	}
+}
+
+www.caraccessoriesnbo.co.ke {
+	redir https://caraccessoriesnbo.co.ke{uri} permanent
+}

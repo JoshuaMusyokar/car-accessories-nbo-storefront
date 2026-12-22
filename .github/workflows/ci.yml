@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Called by deploy.yml so nothing ships without passing the checks.
+  workflow_call:
 
 permissions:
   contents: read
@@ -28,3 +30,5 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run build
+  # The Playwright flows (npm run test:e2e) need the backend and a database with demo data; run them
+  # locally or against a disposable staging copy (see README).

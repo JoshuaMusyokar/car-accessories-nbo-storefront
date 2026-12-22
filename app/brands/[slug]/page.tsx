@@ -26,7 +26,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const p = parseParams(await searchParams);
   return {
     title: `${brand.name} car accessories`,
-    description: brand.description ?? undefined,
+    description:
+      brand.description ??
+      `${brand.name} car accessories in Kenya: prices, fitment for your car and delivery across Nairobi.`,
     alternates: { canonical: `/brands/${brand.slug}` },
     robots:
       filterCount(p, LOCKED) > 0 || p.q || p.page > 1 ? { index: false, follow: true } : undefined,

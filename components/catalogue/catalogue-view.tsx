@@ -120,6 +120,8 @@ export function CatalogueView({
                 />
               ) : (
                 <>
+                  {/* Keeps the outline h1 → h2 → card h3 for screen readers. */}
+                  <h2 className="sr-only">Products</h2>
                   <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 xl:grid-cols-4">
                     {results.products.map((p, i) => (
                       <li key={p.id}>

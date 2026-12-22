@@ -25,7 +25,7 @@ function Card({ icon, title, children }: { icon: ReactNode; title: string; child
       <article className="flex h-full gap-3 rounded-card border border-line bg-surface p-4">
         <span className="mt-0.5 shrink-0 text-ink">{icon}</span>
         <div className="min-w-0">
-          <h3 className="text-lg text-ink">{title}</h3>
+          <h2 className="text-lg text-ink">{title}</h2>
           <div className="mt-1 space-y-2">{children}</div>
         </div>
       </article>

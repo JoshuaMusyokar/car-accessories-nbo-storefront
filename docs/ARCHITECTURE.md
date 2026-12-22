@@ -226,8 +226,8 @@ carts, returns `cartToken: null`, and the client deletes it.
 ### Caching
 
 - Catalogue pages: ISR (`revalidate` 300 s; settings 600 s) on top of the API's own `Cache-Control`.
-- On-demand revalidation (later): `POST /api/revalidate` with a secret and a tag (`product:<slug>`, `home`), which the
-  admin or backend can call after edits.
+- On-demand revalidation is not built: nothing in the backend would call it, and admin edits show within the ISR
+  windows above. It can be added later as `POST /api/revalidate` (secret + tag) together with a backend hook.
 - Cart and wishlist live in React context; every change updates them from the API's response instead of
   refetching.
 
@@ -250,8 +250,13 @@ Car Accessories NBO`; car pages: `{Make} {Model} Accessories in Kenya`.
 
 ## 9. Security
 
-- Security headers (CSP with nonces for scripts, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,
-  `frame-ancestors 'none'`).
+- Security headers: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,
+  `X-Frame-Options`/`frame-ancestors 'none'` (`next.config.ts`, production builds only).
+- CSP: every resource type is limited to this site, and images and fetches also to the API origin; no third-party
+  hosts, `object-src 'none'`, `base-uri`/`form-action 'self'`. **Scripts allow `'unsafe-inline'` instead of
+  nonces** (changed from the original plan): a nonce is per request, so every page would render on each visit and
+  lose ISR, which matters more for shoppers on slow mobile data. The remaining XSS defences are that all API text is
+  rendered as text, the only raw HTML is escaped JSON-LD, and no third-party script is loaded.
 - No tokens in localStorage; no `dangerouslySetInnerHTML` except JSON-LD built from API data with `<` escaped.
 - Product and review text from the API is rendered as text, never as HTML.
 - The relay forwards a fixed allowlist of auth endpoints; `x-internal-key` never reaches the browser.
@@ -296,7 +301,7 @@ NEXT_PUBLIC_SITE_URL=https://caraccessoriesnbo.co.ke
 NEXT_PUBLIC_API_URL=https://api.caraccessoriesnbo.co.ke/api/v1   # browser calls (public endpoints, cart, account)
 API_URL=http://127.0.0.1:4300/api/v1                           # server-side rendering and the auth relay
 INTERNAL_API_KEY=                                              # same as the backend's; server only
-REVALIDATE_SECRET=
+NEXT_PUBLIC_NOINDEX=                                           # 1 on staging: keep out of search engines
 ```
 
 ## 12. Roadmap and status
@@ -448,7 +453,24 @@ renders during an outage and CI builds without an API.
 - [x] Default share image (`opengraph-image`, from the store name and tagline); products without a photo fall back
       to it. Manifest with PNG icons (192, 512, maskable) and an Apple touch icon; home page canonical
 
-### Phase 10 — Quality and launch
+### Phase 10 — Quality and launch ✅
 
-- [ ] Accessibility and performance pass against the budgets; Playwright flows (browse → cart → guest checkout,
-      sign-in → order history, track order); CSP; deploy guide
+- [x] Lighthouse (mobile) on home, catalogue, category and product pages: Performance 90–98, Accessibility 100,
+      Best Practices 100, SEO 100. Accessibility and SEO also checked on cart, checkout, sign-in, tracking, delivery,
+      contact, policies, categories, brands and car pages (100; noindex pages score lower on SEO by design).
+- [x] Measured with real throttling (DevTools): LCP 1.7–1.8 s on slow 4G and 0.7–0.9 s on 4G, CLS ≤ 0.001; Home
+      first-load JS 118 kB. Lighthouse's simulated estimate is 2.3–3.1 s on slow 4G. Demo products have no photos, so
+      re-check with real product images before launch.
+- [x] Fixes from the pass: a hidden "Products" heading keeps h1 → h2 → card h3 in catalogue grids and the wishlist;
+      contact card titles are h2; brand, category and product pages always have a meta description; metadata is
+      sent in the `<head>` for every visitor (`htmlLimitedBots`), not streamed into the body (Next 15 otherwise
+      streams it even for Googlebot); heading fonts are no longer preloaded, so the body font and first images win
+      the bandwidth on slow connections.
+- [x] Playwright (`npm run test:e2e`, phone 375 px and desktop 1280 px): browse → cart → guest checkout with
+      delivery → track (wrong phone refused); register → order → sign out and in by phone → order history →
+      cancel. Products and delivery areas come from the API, not demo names. Refuses non-local
+      targets unless `E2E_ALLOW_REMOTE=1` (they place orders).
+- [x] CSP (see Security) and `X-Frame-Options`, production only
+- [x] Deploy: `docker-compose.yml` (127.0.0.1:3300, joins the backend network, build pre-renders from the API),
+      `scripts/deploy.sh` (checks the API, rebuilds, waits, prints rollback), `deploy/Caddyfile.carstore`,
+      `.github/workflows/deploy.yml` (manual, CI first), `DEPLOY.md` with the go-live checklist

@@ -96,22 +96,27 @@ export function WishlistList() {
       )}
 
       {state.kind === 'ready' && state.items.length > 0 && (
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
-          {state.items.map((item) => (
-            <li key={item.product.id} className="flex flex-col gap-2">
-              <ProductCard product={item.product} heart={false} />
-              <Button
-                variant="ghost"
-                loading={removing === item.product.id}
-                onClick={() => void remove(item)}
-                className="self-start"
-              >
-                <Trash2 aria-hidden className="size-4" />
-                Remove<span className="sr-only">: {item.product.name}</span>
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <section aria-labelledby="saved-products">
+          <h2 id="saved-products" className="sr-only">
+            Saved products
+          </h2>
+          <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
+            {state.items.map((item) => (
+              <li key={item.product.id} className="flex flex-col gap-2">
+                <ProductCard product={item.product} heart={false} />
+                <Button
+                  variant="ghost"
+                  loading={removing === item.product.id}
+                  onClick={() => void remove(item)}
+                  className="self-start"
+                >
+                  <Trash2 aria-hidden className="size-4" />
+                  Remove<span className="sr-only">: {item.product.name}</span>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

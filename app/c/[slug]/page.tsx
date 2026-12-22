@@ -28,7 +28,10 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const p = parseParams(await searchParams);
   return {
     title: category.metaTitle ?? category.name,
-    description: category.metaDescription ?? category.description ?? undefined,
+    description:
+      category.metaDescription ??
+      category.description ??
+      `${category.name} for your car: prices in Kenya, fitment and delivery across Nairobi.`,
     alternates: { canonical: `/c/${category.slug}` },
     robots:
       filterCount(p, LOCKED) > 0 || p.q || p.page > 1 ? { index: false, follow: true } : undefined,

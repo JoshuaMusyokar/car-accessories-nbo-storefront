@@ -32,6 +32,9 @@ const barlow = localFont({
   ],
   display: 'swap',
   variable: '--font-barlow',
+  // Headings only: not preloaded, so on slow data the body font and the first images load first.
+  // The size-matched fallback keeps the swap from shifting the layout.
+  preload: false,
 });
 
 export async function generateMetadata(): Promise<Metadata> {
