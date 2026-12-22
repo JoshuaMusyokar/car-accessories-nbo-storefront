@@ -19,7 +19,8 @@ export function formErrors(err: unknown, fields: readonly string[]): FormErrors 
   const out: Record<string, string> = {};
   const other: string[] = [];
   for (const d of err.details) {
-    const name = d.path.split('.')[0] ?? '';
+    // A field may be named by its full path (`address.town`) or by its first part (`password`).
+    const name = fields.includes(d.path) ? d.path : (d.path.split('.')[0] ?? '');
     if (fields.includes(name)) out[name] ??= d.message;
     else other.push(d.message);
   }
@@ -32,9 +33,17 @@ export function formErrors(err: unknown, fields: readonly string[]): FormErrors 
   return { form, fields: out };
 }
 
-/** Moves focus to the first field with an error, so keyboard and screen-reader users land on it. */
+/**
+ * Moves focus to the first field with an error, in page order, so keyboard and screen-reader users
+ * land on it.
+ */
 export function focusFirstError(form: HTMLFormElement | null, fields: Record<string, string>) {
-  const first = Object.keys(fields)[0];
-  if (!form || !first) return;
-  (form.elements.namedItem(first) as HTMLElement | null)?.focus();
+  if (!form) return;
+  for (const el of Array.from(form.elements)) {
+    const name = (el as HTMLInputElement).name;
+    if (name && name in fields) {
+      (el as HTMLElement).focus();
+      return;
+    }
+  }
 }

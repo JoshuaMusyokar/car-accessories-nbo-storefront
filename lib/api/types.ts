@@ -364,3 +364,131 @@ export interface WishlistItemDto {
   addedAt: string;
   product: ProductCardDto;
 }
+
+// ─── Checkout and orders ─────────────────────────────────────────────────────
+
+export type DeliveryMethod = 'DELIVERY' | 'PICKUP';
+
+/** checkout.service.ts: GET /checkout/options */
+export interface CheckoutOptionsDto {
+  allowGuestCheckout: boolean;
+  pickupEnabled: boolean;
+  pickupAddress: string | null;
+  paymentInstructions: string | null;
+  freeDeliveryThreshold: number | null;
+  zones: ZoneDto[];
+}
+
+/** checkout.service.ts: POST /checkout/quote */
+export interface QuoteDto {
+  items: CartItemDto[];
+  itemCount: number;
+  subtotal: number;
+  coupon: CartCouponDto | null;
+  discountTotal: number;
+  deliveryMethod: DeliveryMethod;
+  deliveryZone: ZoneDto | null;
+  /** Null until a delivery zone is known. */
+  deliveryFee: number | null;
+  total: number;
+  paymentInstructions: string | null;
+  /** What blocks the order: path `cart`, `items.<productId>`, `coupon`, `deliveryZoneId` or `account`. */
+  problems: ErrorDetail[];
+  canPlaceOrder: boolean;
+}
+
+/** orders.mapper.ts */
+export interface AddressSnapshot {
+  recipientName: string;
+  phone: string;
+  county: string;
+  town: string;
+  area: string | null;
+  street: string | null;
+  landmark: string | null;
+  notes: string | null;
+}
+
+/** addresses.mapper.ts */
+export interface AddressDto extends AddressSnapshot {
+  id: string;
+  label: string | null;
+  isDefault: boolean;
+  /** Null when no active zone covers the address. */
+  deliveryZone: ZoneDto | null;
+}
+
+export type OrderStatus =
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'PROCESSING'
+  | 'READY_FOR_DISPATCH'
+  | 'SHIPPED'
+  | 'DELIVERED'
+  | 'CANCELLED'
+  | 'REFUNDED';
+
+export type PaymentStatus = 'UNPAID' | 'PAID' | 'REFUNDED';
+
+export type DeliveryStatus =
+  'PENDING' | 'SCHEDULED' | 'DISPATCHED' | 'IN_TRANSIT' | 'DELIVERED' | 'FAILED' | 'RETURNED';
+
+export interface OrderItemDto {
+  productId: string | null;
+  /** Null when the product is no longer on the shop. */
+  slug: string | null;
+  name: string;
+  sku: string;
+  /** 400 px image from the time of the order. */
+  imageUrl: string | null;
+  unitPrice: number;
+  quantity: number;
+  subtotal: number;
+}
+
+export interface TimelineEntryDto {
+  status: OrderStatus;
+  note: string | null;
+  at: string;
+}
+
+export interface OrderDeliveryDto {
+  status: DeliveryStatus;
+  zoneName: string | null;
+  estimatedDaysMin: number | null;
+  estimatedDaysMax: number | null;
+  courierName: string | null;
+  riderName: string | null;
+  riderPhone: string | null;
+  trackingReference: string | null;
+  estimatedDeliveryDate: string | null;
+  dispatchedAt: string | null;
+  deliveredAt: string | null;
+}
+
+/** orders.mapper.ts: what the customer sees (checkout confirmation, account, tracking). */
+export interface OrderDto {
+  id: string;
+  orderNumber: string;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  placedAt: string;
+  items: OrderItemDto[];
+  itemCount: number;
+  subtotal: number;
+  discountTotal: number;
+  deliveryFee: number;
+  total: number;
+  couponCode: string | null;
+  deliveryMethod: DeliveryMethod;
+  deliveryAddress: AddressSnapshot | null;
+  delivery: OrderDeliveryDto | null;
+  customer: { name: string; email: string; phone: string };
+  customerNotes: string | null;
+  timeline: TimelineEntryDto[];
+  cancelledAt: string | null;
+  deliveredAt: string | null;
+  canCancel: boolean;
+  /** Display text only: there is no online payment. */
+  paymentInstructions: string | null;
+}

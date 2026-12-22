@@ -4,6 +4,7 @@
 
 import { Check, MessageCircle, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { useCart } from '@/components/cart/cart-provider';
@@ -20,6 +21,7 @@ const MAX = 99;
 type Status =
   | { kind: 'idle' }
   | { kind: 'adding' }
+  | { kind: 'buying' }
   | { kind: 'added'; quantity: number; itemCount: number }
   | { kind: 'error'; message: string };
 
@@ -44,6 +46,7 @@ export function BuyBox({
   whatsappNumber: string | null;
 }) {
   const { add } = useCart();
+  const router = useRouter();
   const [qty, setQty] = useState(1);
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const mainButton = useRef<HTMLDivElement>(null);
@@ -86,13 +89,27 @@ export function BuyBox({
     };
   }, [showSticky]);
 
+  const busy = status.kind === 'adding' || status.kind === 'buying';
+
   const addToCart = async () => {
-    if (status.kind === 'adding') return;
+    if (busy) return;
     setStatus({ kind: 'adding' });
     try {
       // Desktop: the drawer opens. Phones: the inline message below confirms (no extra notice).
       const cart = await add(product.id, qty, { name: product.name, notice: false });
       setStatus({ kind: 'added', quantity: qty, itemCount: cart.itemCount });
+    } catch (err) {
+      setStatus({ kind: 'error', message: errorMessage(err) });
+    }
+  };
+
+  // Buy now: the same add (to whatever is already in the cart), then straight to checkout.
+  const buyNow = async () => {
+    if (busy) return;
+    setStatus({ kind: 'buying' });
+    try {
+      await add(product.id, qty);
+      router.push('/checkout');
     } catch (err) {
       setStatus({ kind: 'error', message: errorMessage(err) });
     }
@@ -119,23 +136,41 @@ export function BuyBox({
             max={max}
             onChange={(q) => {
               setQty(q);
-              if (status.kind !== 'adding') setStatus({ kind: 'idle' });
+              if (!busy) setStatus({ kind: 'idle' });
             }}
             label="Quantity"
           />
         </div>
       )}
 
-      <div ref={mainButton} className="grid gap-2 sm:grid-cols-[1fr_auto]">
+      <div ref={mainButton} className="space-y-2">
         {soldOut ? (
           <Button size="lg" block disabled>
             Out of stock
           </Button>
         ) : (
-          <Button size="lg" block loading={status.kind === 'adding'} onClick={addToCart}>
-            <ShoppingCart aria-hidden className="size-5" />
-            Add to cart
-          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              size="lg"
+              block
+              loading={status.kind === 'adding'}
+              disabled={busy}
+              onClick={addToCart}
+            >
+              <ShoppingCart aria-hidden className="size-5" />
+              Add to cart
+            </Button>
+            <Button
+              size="lg"
+              block
+              variant="secondary"
+              loading={status.kind === 'buying'}
+              disabled={busy}
+              onClick={buyNow}
+            >
+              Buy now
+            </Button>
+          </div>
         )}
         {ask && (
           <a
@@ -187,6 +222,7 @@ export function BuyBox({
             <Button
               size="lg"
               loading={status.kind === 'adding'}
+              disabled={busy}
               onClick={addToCart}
               aria-label={`Add to cart, ${formatKsh(product.price)}`}
             >

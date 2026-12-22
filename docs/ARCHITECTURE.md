@@ -374,10 +374,36 @@ renders during an outage and CI builds without an API.
 - No TanStack Query: every cart and wishlist change answers with the whole new state, which replaces what is shown,
   so a query cache would add a dependency without removing any code
 
-### Phase 7 — Checkout
+### Phase 7 — Checkout ✅
 
-- [ ] Options, address/zone or pickup, quote, idempotent place order, conflict handling, order-received page
-- [ ] "Buy now" on the product page (add, then straight to checkout)
+- [x] `/checkout`, one page in three steps that collapse once done (Your details → Delivery → Review). Signed-in
+      customers start at Delivery with their details filled in, pick a saved address (default first) or type a new
+      one ("Save this address for next time"). Guests can sign in from the first step; when guest checkout is off,
+      the page asks them to sign in or register and keeps the cart
+- [x] Delivery or pickup (when enabled, with the store's pickup address). A typed address needs a delivery area
+      picked from `GET /checkout/options` (grouped by county, with fee and days); see the decision below
+- [x] Review: lines, problems from the quote with where to fix each (cart, delivery, sign in), totals with the
+      delivery fee from `POST /checkout/quote`, the store's payment instructions as text, order notes, and a
+      "Place order · KSh …" button that stays in reach on phones
+- [x] Idempotent place order: one `Idempotency-Key` per attempt (kept in sessionStorage until an order is placed),
+      `expectedTotal` from the quote. A dropped connection retries once with the same key; a 409 (stock, price,
+      coupon or total changed) re-quotes, explains what changed and starts a new attempt; 400 field errors take the
+      shopper back to the step with the field
+- [x] `/order-received/[number]`: the order just placed shows at once from memory; later a signed-in customer's
+      order is fetched with their session, and a guest (or an order not in the account) confirms with the phone
+      number on the order (`GET /orders/track`). Order number, statuses, payment instructions, lines, totals,
+      delivery or pickup, contact, and "Send my order number on WhatsApp"
+- [x] "Buy now" on the product page (adds the chosen quantity, then straight to checkout)
+- Decisions:
+  - **Delivery area is picked, not guessed.** `POST /checkout/quote` takes a saved address or a zone id, not a typed
+    address, and matching county/town to a zone in the browser would copy backend logic. Picking the area from the
+    API's list shows the fee and days up front, and the order is placed with that same zone, so the quoted fee is
+    the charged fee. Saved addresses use their own zone; one without a zone asks for an area.
+  - **No contact details are stored in the browser.** Reloading the checkout starts the form again; the placed
+    order is held in memory only, which is why guests confirm their phone number to see it after a reload.
+  - The attempt key is a random value in sessionStorage (not a secret, not personal data), so a reload in the middle
+    of an attempt still cannot create a second order.
+  - Links to the order in the account and to order tracking arrive with those pages in Phase 8.
 
 ### Phase 8 — After the order
 
