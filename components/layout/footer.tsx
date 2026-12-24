@@ -6,6 +6,8 @@ import { Container } from '@/components/ui/container';
 import type { PublicCategoryNode, PublicSettingsDto, SocialNetwork } from '@/lib/api/types';
 import { formatPhone, storeAddress, telHref, whatsappHref } from '@/lib/format';
 
+import { BrandLogo } from './logo';
+
 const SOCIAL_LABELS: Record<SocialNetwork, string> = {
   facebook: 'Facebook',
   instagram: 'Instagram',
@@ -70,7 +72,10 @@ export function Footer({
     <footer className="bg-frame text-sm text-on-frame-2">
       <Container className="grid grid-cols-2 gap-x-4 gap-y-8 py-10 lg:grid-cols-4 lg:py-14">
         <div className="col-span-2 lg:col-span-1">
-          <p className="font-display text-xl font-bold text-on-frame">{s.storeName}</p>
+          <p>
+            <span className="sr-only">{s.storeName}</span>
+            <BrandLogo className="h-11 w-auto" />
+          </p>
           {s.tagline && <p className="mt-2 max-w-xs">{s.tagline}</p>}
           {socials.length > 0 && (
             <ul className="mt-4 flex flex-wrap gap-x-4" aria-label="Social media">

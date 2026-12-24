@@ -103,7 +103,10 @@ export function storeJsonLd(s: PublicSettingsDto, siteUrl: string) {
     name: s.storeName,
     url: siteUrl,
     ...(s.tagline ? { slogan: s.tagline } : {}),
-    ...(s.logo ? { logo: s.logo.url, image: s.logo.url } : {}),
+    // The uploaded logo, else the built-in one (public/brand/logo.png: black on white, as search results show it).
+    ...(s.logo
+      ? { logo: s.logo.url, image: s.logo.url }
+      : { logo: `${siteUrl}/brand/logo.png`, image: `${siteUrl}/brand/logo.png` }),
     ...(s.phone ? { telephone: `+${s.phone.replace(/\D/g, '')}` } : {}),
     ...(s.email ? { email: s.email } : {}),
     ...(s.address

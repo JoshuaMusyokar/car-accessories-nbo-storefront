@@ -53,8 +53,22 @@ later as one deliberate step.
 strong accent, **NBO orange**, reserved for actions (Add to cart, Checkout, primary links). Product photos carry the
 colour; the UI stays calm around them.
 
-Brand assets (logo, final colours) are not supplied yet. Everything visual comes from the tokens below, so the real
-brand drops in by editing `styles/tokens.css` and replacing `public/brand/*`.
+**Logo.** The shop's logo (a car above "Car Accessories NBO" and the tagline "Revamp your ride with premium
+accessories.", black on white) was supplied as a 1080 px JPG, kept in `docs/brand/logo-original.jpg` (not served).
+It was traced into vectors so it stays sharp at every size and can be drawn in white on the dark frame:
+
+| File                                                   | Use                                                                        |
+| ------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `public/brand/logo-white.svg`                          | Car and name in white: header and footer (and the admin's sidebar)         |
+| `public/brand/logo-full-white.svg`                     | With the tagline (admin sign-in); too small to read in a header            |
+| `public/brand/logo.png`                                | Black on white, 600 px square: Google's shop details when none is uploaded |
+| `app/icon.svg`, `app/apple-icon.png`, `public/icons/*` | The car in white on the frame colour: tab and home-screen icons            |
+| `app/opengraph-image.png`                              | Default link preview (WhatsApp, Facebook): the logo on the frame           |
+
+A logo uploaded in Store settings still replaces the built-in one in the header and for Google; the admin's hint
+asks for a light logo on a transparent background, since the header is dark. The trace is faithful but not perfect
+(the tagline's thin letters come from about 19 px of the JPG): if the shop has the original vector file (SVG, AI,
+PDF or EPS), replace these files from it. The logo is black and white, so the colours below are unchanged.
 
 ### Tokens (`styles/tokens.css`)
 

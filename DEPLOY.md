@@ -133,6 +133,7 @@ staging copy with its own database, never against production.
 - [ ] The returns, privacy and terms pages reviewed by the shop (`app/returns`, `app/privacy`, `app/terms`; the
       return window and date are in `lib/policies.ts`).
 - [ ] Demo products removed (backend: `npm run db:seed:prod -- --remove-demo`) and real products have photos.
-- [ ] The real logo uploaded in settings; `app/icon.svg` and `public/icons/*` replaced if the shop has its own mark.
+- [ ] The logo is built in (see the architecture doc, "Logo"). Upload one in Store settings only to replace it, as
+      a white or light logo on a transparent background; ask the shop for its vector original if it has one.
 - [ ] `NEXT_PUBLIC_NOINDEX` empty; the site submitted in Google Search Console with `/sitemap.xml`.
 - [ ] `.env` is `chmod 600`; `INTERNAL_API_KEY` is the generated value shared only with the backend.

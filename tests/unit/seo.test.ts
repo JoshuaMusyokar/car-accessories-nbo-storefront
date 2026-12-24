@@ -107,7 +107,19 @@ describe('storeJsonLd', () => {
       sameAs: ['https://instagram.com/example'],
     });
     expect(ld).not.toHaveProperty('openingHoursSpecification');
-    expect(ld).not.toHaveProperty('logo');
+  });
+  it('uses the built-in logo until one is uploaded, then the uploaded one', () => {
+    expect(storeJsonLd(settings, 'https://shop.example')).toMatchObject({
+      logo: 'https://shop.example/brand/logo.png',
+      image: 'https://shop.example/brand/logo.png',
+    });
+    const uploaded = {
+      url: 'https://api.example/uploads/logo.webp',
+      mediumUrl: 'https://api.example/uploads/logo-md.webp',
+      thumbUrl: 'https://api.example/uploads/logo-sm.webp',
+    };
+    const ld = storeJsonLd({ ...settings, logo: uploaded }, 'https://shop.example');
+    expect(ld).toMatchObject({ logo: uploaded.url, image: uploaded.url });
   });
 });
 

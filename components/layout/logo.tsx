@@ -3,7 +3,10 @@ import Link from 'next/link';
 
 import type { PublicSettingsDto } from '@/lib/api/types';
 
-/** The uploaded logo when there is one; otherwise a wordmark from the store name. */
+/**
+ * The logo uploaded in Store settings when there is one; otherwise the shop's own logo, in white for the dark
+ * header (public/brand, traced from the logo the shop supplied).
+ */
 export function Logo({ settings }: { settings: Pick<PublicSettingsDto, 'storeName' | 'logo'> }) {
   const { storeName, logo } = settings;
   return (
@@ -22,23 +25,23 @@ export function Logo({ settings }: { settings: Pick<PublicSettingsDto, 'storeNam
           className="h-9 w-auto object-contain"
         />
       ) : (
-        <Wordmark name={storeName} />
+        <BrandLogo priority className="h-9 w-auto md:h-10" />
       )}
     </Link>
   );
 }
 
-/** "Car Accessories NBO" → "CAR ACCESSORIES" + orange "NBO"; any other name renders as-is. */
-function Wordmark({ name }: { name: string }) {
-  const parts = name.trim().split(/\s+/);
-  const last = parts.length > 1 ? parts.pop() : undefined;
+/** The built-in logo (car and name) in white, for dark backgrounds. Decorative: the caller names the link. */
+export function BrandLogo({ className, priority }: { className?: string; priority?: boolean }) {
   return (
-    <span
-      aria-hidden
-      className="font-display text-xl leading-none font-bold tracking-tight uppercase"
-    >
-      {parts.join(' ')}
-      {last && <span className="text-accent"> {last}</span>}
-    </span>
+    <Image
+      src="/brand/logo-white.svg"
+      alt=""
+      width={809}
+      height={164}
+      priority={priority}
+      unoptimized
+      className={className}
+    />
   );
 }
