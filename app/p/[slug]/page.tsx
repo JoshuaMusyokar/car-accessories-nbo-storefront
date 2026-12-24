@@ -64,7 +64,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       // Without a photo, the shop's default share image (a page-level openGraph replaces it).
       images: image
         ? [{ url: image.url, alt: image.alt ?? product.name }]
-        : [{ url: '/opengraph-image', width: 1200, height: 630, alt: product.name }],
+        : [{ url: '/opengraph-image.png', width: 1200, height: 630, alt: product.name }],
     },
   };
 }
