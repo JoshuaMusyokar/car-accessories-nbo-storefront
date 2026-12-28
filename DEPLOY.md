@@ -23,6 +23,20 @@ phone ─► https://api.caraccessoriesnbo.co.ke (cart, sign-in, checkout from t
 - **The image build** reaches the API on `127.0.0.1:4300` (host network) and pre-renders the home and category
   pages with real data. No secret is put into the image.
 
+## On Vercel (until the domain is ready)
+
+Next.js runs on Vercel as it is; sign-in goes through the site's own relay, so it works on a `*.vercel.app` address.
+
+1. The API answers over HTTPS first: pages are pre-rendered from it during the build.
+2. New Vercel project from this repository. Environment variables (Production):
+   - `NEXT_PUBLIC_SITE_URL=https://<this project>.vercel.app` (or the domain once added)
+   - `NEXT_PUBLIC_API_URL=https://<api host>/api/v1`; leave `API_URL` unset (it defaults to the same)
+   - `INTERNAL_API_KEY=<same value as the backend>`, marked Sensitive. Every page Vercel renders comes from a few
+     shared addresses; without the key they count against the API's per-address limit.
+   - `NEXT_PUBLIC_NOINDEX=1` while it is a trial site, so search engines stay away.
+3. In the backend `.env`: `STOREFRONT_URL=https://<this project>.vercel.app` (production address, not a preview
+   URL), then redeploy the backend.
+
 ## 1. Before you start
 
 - The backend is deployed and `curl -s http://127.0.0.1:4300/health` answers `"status":"ok"`.
